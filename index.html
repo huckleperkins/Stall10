@@ -648,6 +648,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 107: hands. Fingers and thumbs bend (GRASP in 4. Players): loose on the run, open for a catch, round the rim of the disc, real fists. Hands that rest on a knee, a hip or the head really lie there.
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
+   Step 117: skin stays warm under floodlights, and Coral and Blue have a badge and stitching on their jerseys.
    Step 116: at night the stadium crowd is lit from the pitch and fades to dark under the roof, each end glows in its team color, and phones light up in the stands.
    Step 115: the throw preview is a run of arrows along the ground, and the disc leaves two thin lines of air instead of a yellow wedge.
    Step 114: a cleaner aim arrow, dust in the color of the ground, light along everybody's edges at night and at sunset, the stand throws a shadow in the stadium.
@@ -3529,6 +3530,7 @@ float folds(vec3 p) { return sin(p.y * 31. + 2.6 * sin(p.x * 14. + p.z * 9.) + p
     outgoingLight += (vKind < .5 ? .13 : vKind < 1.5 ? .05 : .2) * shine * vec3(1., .95, .82);
     outgoingLight += (diffuseColor.rgb * .75 + .14) * smoothstep(.58, .9, edge) * (.22 + .6 * saturate(lit + .35));             // sun catching the edges
 ${MOOD.dark ? `{ vec3 up9 = inverseTransformDirection(normal, viewMatrix); outgoingLight += (diffuseColor.rgb * .8 + .1) * smoothstep(.42, .86, edge) * (.25 + .75 * saturate(up9.y * .7 + .55)) * vec3(.62, .74, .98); }      // at night the floodlights draw a cool line round everybody` : VENUE.sky === 'sunset' ? `outgoingLight += (diffuseColor.rgb * .5 + .14) * smoothstep(.38, .84, edge) * saturate(lit + .2) * vec3(1.25, .74, .36);      // low sun, gold along the sunny side` : ''}
+    ${MOOD.dark ? `if (vKind < .5) { float grey9 = dot(outgoingLight, vec3(.3, .59, .11)), pale9 = smoothstep(.12, .5, dot(diffuseColor.rgb, vec3(.3, .59, .11))), dim9 = 1. - smoothstep(.12, .5, grey9); vec3 tone9 = diffuseColor.rgb / max(.001, dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(1.1, .97, .9); outgoingLight = mix(outgoingLight, tone9 * (grey9 * 1.16 + .03), pale9 * (.3 + .55 * dim9)); }      // skin keeps its own warmth under cool floodlights, most of all in the shade` : ''}
     if (vKind < .5) { float most = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), over = most - .68; if (over > 0.) outgoingLight *= (.68 + over / (1. + over * 2.3)) / most; }      // pale skin in low sun keeps its shape and colour instead of burning out
   #endif
   }
@@ -4036,7 +4038,8 @@ function paintSheet(k, F, plan, kit) {
     k.strokeStyle = COLORS.ink; k.fillStyle = kind3 ? '#fbf7e6' : trim; const tall = name ? 214 : 236, mid = name ? 306 : 282;
     k.font = `800 ${tall}px ${BLOCK}`; k.lineWidth = 18; k.strokeText(number, 512, mid); k.fillText(number, 512, mid); if (name) { k.font = `800 46px ${BLOCK}`; k.lineWidth = 8; k.strokeText(name.toUpperCase(), 512, 172, 190); k.fillText(name.toUpperCase(), 512, 172, 190); }
     two(() => { k.font = `800 92px ${BLOCK}`; k.lineWidth = 11; k.strokeText(number, 0, 262); k.fillText(number, 0, 262); });
-    if (W3?.flag) two(() => paintFlag(k, 78, 176, 66, 44, W3.flag)); else if (W3 && Number.isInteger(W3.logo)) two(() => paintBadge(k, 78, 176, 84, W3.c, W3.logo));
+    if (W3?.flag) two(() => paintFlag(k, 78, 176, 66, 44, W3.flag)); else if (W3 && Number.isInteger(W3.logo)) two(() => paintBadge(k, 78, 176, 84, W3.c, W3.logo)); else if (!W3) two(() => paintBadge(k, 80, 178, 78, trim, 26, isPale(trim) ? (isPale(A) ? COLORS.ink : A) : '#fffdf2'));
+    { k.save(); k.globalAlpha = .5; k.strokeStyle = isPale(A) ? '#9a93a8' : 'rgba(255,255,255,.55)'; k.lineWidth = 3; k.setLineDash([10, 7]); for (const y of [478, 470]) { k.beginPath(); k.moveTo(0, y); k.lineTo(1024, y); k.stroke(); } k.restore(); }      // a double row of stitches above the hem
     if (top === 15) { for (const sx of [256, 768]) { k.fillStyle = SKINS[F.skin]; k.beginPath(); k.ellipse(sx, 40, 100, 140, 0, 0, 7); k.fill(); k.strokeStyle = sleeve === jersey ? trim : sleeve; k.lineWidth = 13; k.stroke(); } }
   } else {
     const P = F.print, tee = '#fbf7ee', c1 = C === A ? (isPale(A) ? INK : tee) : C, c2 = isPale(c1) ? INK : isPale(A) ? tee : (c1 === tee ? INK : tee), S = SLEEVES, sl = (c, y0, h) => { k.fillStyle = c; k.fillRect(S.x, S.y + y0 * S.h, S.w, h * S.h); };
