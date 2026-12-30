@@ -648,6 +648,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 107: hands. Fingers and thumbs bend (GRASP in 4. Players): loose on the run, open for a catch, round the rim of the disc, real fists. Hands that rest on a knee, a hip or the head really lie there.
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
+   Step 115: the throw preview is a run of arrows along the ground, and the disc leaves two thin lines of air instead of a yellow wedge.
    Step 114: a cleaner aim arrow, dust in the color of the ground, light along everybody's edges at night and at sunset, the stand throws a shadow in the stadium.
    Step 113: the ground has real light: cloud shadows by day, evening light between the trees, pools and four soft shadows under the floodlights (ground9, lampShade in 30_world.js). A smoother see-through defender, one short row of hints.
    Step 110: past a defender the side picks the throw (gripFor in 50_play.js); a tutorial (20_tutorial.js); uniforms and athletic outfits; menus say so when the window does not have the controller; L3 or V sends a runner deep (sendDeep in 60_ai.js); a new logo picture.
@@ -4868,14 +4869,14 @@ void main() {
 }` });
   const o = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 4.6).translate(0, 2.9, 0), m), g = new THREE.Group(); o.rotation.x = -Math.PI / 2; o.scale.set(1.35, 1.25, 1); o.renderOrder = 2; g.add(o); g.visible = false; g.clock = m.uniforms.clock; scene.add(g); return g; })();
 
-const DOTS = 18, dots = new THREE.InstancedMesh(new THREE.CircleGeometry(.13, 12), new THREE.MeshBasicMaterial({ color: '#fff7a8', transparent: true, opacity: .9, depthWrite: false }), DOTS); dots.frustumCulled = false; dots.visible = false; scene.add(dots);
-const shape = { from: null, dir: new THREE.Vector3() }, dotFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), dotM = new THREE.Matrix4(), dotS = new THREE.Vector3(), dotP = new THREE.Vector3();
-function drawPath(on) {                                     // dots along the ground: where this throw would fly right now, bend included
+const DOTS = 18, dots = new THREE.InstancedMesh(airArrows.geometry, airArrows.material.clone(), DOTS); dots.frustumCulled = false; dots.visible = false; scene.add(dots);
+const shape = { from: null, dir: new THREE.Vector3() }, dotTurn = new THREE.Quaternion(), dotQ = new THREE.Vector3(), dotM = new THREE.Matrix4(), dotS = new THREE.Vector3(), dotP = new THREE.Vector3();
+function drawPath(on) {                                     // arrows along the ground: where this throw would fly right now, bend included
   dots.visible = on; if (!on) return;
   const t = play.target, D = t ? play.leadDist : Math.max(8, powerToDist(play.power)), yaw = t ? play.leadYaw : play.aim;
   Object.assign(shape, flightShape(D, play.type, play.bend, play.loft)); shape.from = player.root.position; shape.dir.set(Math.sin(yaw), 0, Math.cos(yaw));
-  for (let i = 0; i < DOTS; i++) { flightAt(shape, shape.time * (i + 1.5) / (DOTS + 1), dotP); const y = dotP.y; dotP.y = .038; dots.setMatrixAt(i, dotM.compose(dotP, dotFlat, dotS.setScalar(.55 + Math.min(1.1, y * .28)))); }   // bigger dots: the disc is higher there
-  dots.instanceMatrix.needsUpdate = true;
+  const n = Math.min(DOTS, Math.max(4, Math.round(D / 1.7))), slide = performance.now() / 420 % 1; for (let i = 0; i < DOTS; i++) { const u = (i + .6 + slide) / (n + .6); if (u > 1) { dots.setMatrixAt(i, dotM.makeScale(0, 0, 0)); continue; } flightAt(shape, shape.time * Math.min(1, u + .02), dotQ); flightAt(shape, shape.time * u, dotP); const y = dotP.y; dotP.y = .06; dotTurn.setFromAxisAngle(UP, Math.atan2(dotQ.x - dotP.x, dotQ.z - dotP.z)); dots.setMatrixAt(i, dotM.compose(dotP, dotTurn, dotS.setScalar((.5 + Math.min(.5, y * .16)) * Math.min(1, u * 7, (1 - u) * 9)))); }   // bigger: the disc is higher there
+  dots.material.color.set(t ? '#7fe9ff' : SNOW ? '#ff8a00' : '#ffe45c'); dots.instanceMatrix.needsUpdate = true;
 }
 
 const TRAIL = 22, trailPts = [], trailPos = new Float32Array(TRAIL * 6), trailCol = new Float32Array(TRAIL * 8);
@@ -4883,7 +4884,10 @@ const trailGeo = new THREE.BufferGeometry(), trailIdx = [];
 for (let i = 0; i < TRAIL - 1; i++) { const n = i * 2; trailIdx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
 for (let i = 0; i < TRAIL; i++) trailCol.set([1, 1, 1, .85 * (1 - i / (TRAIL - 1)), 1, 1, 1, .85 * (1 - i / (TRAIL - 1))], i * 8);
 trailGeo.setIndex(trailIdx); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 4));
-const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })); trail.frustumCulled = false; scene.add(trail);
+const trailUv = new Float32Array(TRAIL * 4); for (let i = 0; i < TRAIL; i++) trailUv.set([-1, i / (TRAIL - 1), 1, i / (TRAIL - 1)], i * 4); trailGeo.setAttribute('way', new THREE.BufferAttribute(trailUv, 2));
+const trailMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }); trailMat.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec2 way; varying vec2 vWay;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWay = way;');      // air streaming off the rim: two bright lines with a thin veil between them, white at the disc and fading behind it
+  sh.fragmentShader = 'varying vec2 vWay;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'float e9 = abs(vWay.x), k9 = 1. - vWay.y; diffuseColor.rgb = mix(diffuse, vec3(1.), .75 * k9 * k9 * k9); diffuseColor.a = k9 * (.16 + .74 * smoothstep(.42, .8, e9) * (1. - smoothstep(.86, 1., e9)));'); };
+const trail = new THREE.Mesh(trailGeo, trailMat); trail.frustumCulled = false; scene.add(trail);
 
 // mode: held (someone has it), flight, ground (just went dead), loose (go and pick it up), scored, off (running without the disc)
 const play = { mode: 'off', side: 'home', holder: null, wait: 0, power: 0, charging: false, aim: player.yaw, target: null, lead: new THREE.Vector3(), leadDist: 0, showMeter: 0,
@@ -7349,7 +7353,7 @@ function paintTrail(f) {
   trail.visible = trailPts.length > 1;
   if (trail.visible) {
     const d = f.dir; if (f.thrower.side !== 'home') trail.material.color.set('#7fe9ff'); else if (trailHue === 'rainbow') trail.material.color.setHSL(performance.now() / 900 % 1, 1, .66); else trail.material.color.set(trailHue);
-    for (let i = 0; i < TRAIL; i++) { const p = trailPts[Math.min(i, trailPts.length - 1)], w = .15 * (1 - i / TRAIL);
+    for (let i = 0; i < TRAIL; i++) { const p = trailPts[Math.min(i, trailPts.length - 1)], w = .175 * (1 - .5 * i / TRAIL);
       trailPos.set([p.x - d.z * w, p.y, p.z + d.x * w, p.x + d.z * w, p.y, p.z - d.x * w], i * 6); }
     trailGeo.attributes.position.needsUpdate = true;
   }
