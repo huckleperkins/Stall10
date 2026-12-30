@@ -649,6 +649,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 107: hands. Fingers and thumbs bend (GRASP in 4. Players): loose on the run, open for a catch, round the rim of the disc, real fists. Hands that rest on a knee, a hip or the head really lie there.
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
+   Step 127: the pull is one run: the checks come earlier and quicker, and you let go as you reach the line at full stride.
    Step 126: the field is back in snow at sunset, and snow has its evening and floodlight colors again.
    Step 125: the locker room floor is waxed and shines, with shade along the lockers.
    Step 124: the power meter and the stall count clear away once the disc is gone.
@@ -709,7 +710,7 @@ const CATCHES = {                                                  // reach and 
 let POINTS_TO_WIN = 5; const BLOCK_WIDTH = .8;                         // how far each side the stance covers, in metres
 const STAMINA = { drain: 1 / 11, fill: 1 / 4.5, juke: .1, ready: .2 };  // share of the bar per second; once empty, no sprint until it is back to 'ready'
 const JUKE = { side: 7.5, burst: 1.22, cool: .9 };                 // sidestep speed in m/s, burst as a multiple of sprint speed, seconds between jukes
-const PULL = { ready: 1.1, step: .6, plant: 1.35, charge: .85, low: .72, high: .86, good: .13, ok: .28 };   // seconds into the run-up for the two presses, seconds to full power, green zone, and how close a press must be
+const PULL = { ready: 1.1, back: 8.8, step: .5, plant: 1, charge: .62, low: .735, high: .865, good: .09, ok: .2 };   // seconds into the run-up for the two presses, seconds to full power, green zone, and how close a press must be
 const STALL = 10, RING_TIME = 1.1;                                 // seconds to throw; seconds the closing ring is shown
 const STORE = 'ultimate.tuning.v1';
 const prefs = { scheme: 'mix', points: 5, volume: 70, hints: true, replay: true, mode: 'team', view: 'high' };
@@ -4673,7 +4674,7 @@ function movePlayer(p, dir, sprint, dt, face) {                   // dir: world 
   // Split the current run into speed along the new direction and sideways slide, and fix each on its own
   if (fun('turbo')) want.multiplyScalar(1.3); const grip = tune.agility / 100 * my(p, 'agility', .35) * (fun('turbo') ? 1.35 : 1) * dt, top = want.length(), vx = p.vel.x, vz = p.vel.z;
   if (push < .05) {                                         // stick let go: stop
-    const v = Math.hypot(vx, vz); p.vel.multiplyScalar(v ? Math.max(0, v - ACCEL.brake * grip) / v : 0);
+    const v = Math.hypot(vx, vz); p.vel.multiplyScalar(v ? Math.max(0, v - ACCEL.brake * (p.thru > 0 ? .2 : 1) * grip) / v : 0);      // thru: running on after a pull
   } else {
     const nx = dir.x / push, nz = dir.z / push;
     let along = vx * nx + vz * nz, slide = vx * nz - vz * nx;
@@ -4684,7 +4685,7 @@ function movePlayer(p, dir, sprint, dt, face) {                   // dir: world 
     along += THREE.MathUtils.clamp(top - along, -rate, rate);
     p.vel.set(nx * along + nz * slide, 0, nz * along - nx * slide);
   }
-  p.puff -= dt;
+  p.puff -= dt; if (p.thru > 0) p.thru -= dt;
   dv.set(p.vel.x - vx, 0, p.vel.z - vz); p.pos.addScaledVector(p.vel, dt);
   if (Math.abs(p.pos.x) > limX) { p.pos.x = Math.sign(p.pos.x) * limX; p.vel.x = 0; }
   if (Math.abs(p.pos.z) > limZ) { p.pos.z = Math.sign(p.pos.z) * limZ; p.vel.z = 0; }
@@ -5273,7 +5274,7 @@ function drawReplay(dt) {
 function lineUp(offense = 'home', quick = false) {           // quick: skip the pull and start with the disc in hand
   const dir = dirOf(offense), z = -dir * goalZ, out = dir < 0 ? Math.PI : 0, [o, d] = offense === 'home' ? [team, foes] : [foes, team], n = o.length;
   const put = (p, x, zz, yaw) => { p.pos.set(x, 0, zz); p.prev.copy(p.pos); p.vel.set(0, 0, 0); p.yaw = p.prevYaw = yaw; p.act = p.cut = p.home = null; p.follow = p.lean = p.bank = 0; p.holding = p.charging = p.stance = p.run = false; p.rise = p.twist = p.tw = 0; p.stam = 1; p.tired = false; p.cool = p.fooled = p.bit = 0; p.seen.copy(p.pos); p.root.position.copy(p.pos); };
-  stopReplay(); clearReel(); wiping = wiping && !wiping.middle ? wiping : null; if (!wiping) $('wipe').hidden = true; play.replayed = false; for (const p of all) p.sad = p.greeted = false;
+  stopReplay(); clearReel(); wiping = wiping && !wiping.middle ? wiping : null; if (!wiping) $('wipe').hidden = true; play.replayed = false; for (const p of all) { p.sad = p.greeted = false; p.thru = 0; }
   if (solo()) control(team[0]); play.ask = -9; cam.manual = 0; cam.who = null; play.hand = null;
   stopFinale(); hideTv(); $('goal').hidden = true; trailPts.length = 0; play.side = offense; pickScheme(); if (teamSize > 3) play.sets.away = ['vertical', 'horizontal', 'split', 'hex'].map(k => [k, Math.random() * ((k === 'hex' ? .7 : 1) + (burned[k] || 0)) * (match?.foe.style?.off === k ? 2.6 : 1)]).sort((a, b) => b[1] - a[1])[0][0];      // whatever has been scoring comes up more
   play.passes = play.clock = 0; play.flight = play.contact = null; play.got = quick ? '' : offense; hideStakes(); const last = !quick && stakes() === 'universe';
@@ -5282,7 +5283,7 @@ function lineUp(offense = 'home', quick = false) {           // quick: skip the 
     if (offense === 'away') control(team[0]); giveDisc(o[0]);
   } else {
     const spread = i => i ? (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (halfW - 3) / Math.ceil((n - 1) / 2) : 0;
-    o.forEach((p, i) => put(p, spread(i), z - dir * (i ? .4 : 4), out)); d.forEach((p, i) => put(p, spread(i), i ? -z + dir * 5.5 : -z + dir * 6.2, out + Math.PI));
+    o.forEach((p, i) => put(p, spread(i), z - dir * (i ? .4 : 4), out)); d.forEach((p, i) => put(p, spread(i), i ? -z + dir * 5.5 : -z + dir * PULL.back, out + Math.PI));
     control(team[0]); const p = d[0]; p.throwType = 'X';
     for (const q of all) q.holding = q === p;
     p.hand.add(disc); disc.scale.setScalar(HELD / BODY); disc.position.copy(REST); disc.rotation.set(0, 0, 0);
@@ -5296,10 +5297,11 @@ lineUp2 = side => { lineUp(side); };
 startIntro = () => { for (const p of all) { picFor(p, 'big'); if (match) inPic(p.side === 'away' ? match.foe : match.us, (p.side === 'away' ? foes : team).indexOf(p)); }                                         // both teams side by side at midfield, in the light, while the camera goes past
   if (drill || prefs.intro === false || match?.side?.kind === 'test') return; intro.t = 0; intro.on = true; intro.cut = -1; intro.long = !!match && (!match.stay || match.stay.big || !match.stay.n); [team, foes].forEach((l, s) => l.forEach((p, i) => { p.pos.set(1.5 + .25 * (i % 2), 0, (s ? 1 : -1) * (1.3 + i * 1.18)); p.prev.copy(p.pos); p.yaw = p.prevYaw = -Math.PI / 2 + (s ? -1 : 1) * .12; p.root.position.copy(p.pos); p.ring.visible = false; })); screen.show('intro');
 };
+const stepOf9 = u => u.marks[0] === null && u.t < (PULL.step + PULL.plant) / 2 ? 0 : 1;      // which footstep is next
 const pullScore = e => e === null ? 0 : e <= PULL.good ? 1 : e <= PULL.ok ? .6 : .15;
 function runUp9(u, p, dir, dt) {                             // your steps and the throw
   u.aim += (steer.x * dir * .16 - u.aim) * (1 - Math.exp(-5 * dt));
-  if (input.pressed.A) { const i = u.t < (PULL.step + PULL.plant) / 2 ? 0 : 1; if (u.marks[i] === null && u.t > PULL.step - .45) { const e = Math.abs(u.t - [PULL.step, PULL.plant][i]); u.marks[i] = e; sound.step(e <= PULL.ok); call(e <= PULL.good ? 'Perfect step' : e <= PULL.ok ? 'Good step' : 'Off step'); } }
+  if (input.pressed.A) { const i = stepOf9(u); if (u.marks[i] === null && u.t > PULL.step - .45) { const e = Math.abs(u.t - [PULL.step, PULL.plant][i]); u.marks[i] = e; sound.step(e <= PULL.ok); u.word = e <= PULL.good ? 'Perfect!' : e <= PULL.ok ? 'Good!' : 'Off!'; } }
   if (!u.hold && u.t > PULL.plant - .3) for (const b of ['RT', 'LT', 'X', 'B']) if (!u.hold && input.pressed[b]) { u.hold = b; play.charging = p.charging = true; p.throwType = play.type = GRIPS[b]; play.base = null; play.power = 0; }
   if (u.hold) { if (input.held[u.hold] && u.t < PULL.plant + 3) play.power = Math.min(1, play.power + dt / PULL.charge), feel(play.power >= PULL.low && play.power <= PULL.high); else if (u.t > PULL.plant) throwPull(play.power); }
   else if (u.t > PULL.plant + 1.3) throwPull(.42);           // never pressed: a weak one goes anyway
@@ -5310,20 +5312,23 @@ function stepPull(dt) {                                     // automatic run-up.
       const line = -dirOf(play.side), room = (goalZ + .3) - Math.abs(q.pos.z); movePlayer(q, go.set(0, 0, line), room < -1, dt); if (q.pos.z * line > -goalZ - .25) { q.pos.z = line * (-goalZ - .25); }
     } else movePlayer(q, go.set(0, 0, 0), false, dt); }
   const back = z => z * dirOf(play.side) > -goalZ; if (play.side === 'home' && back(player.pos.z)) player.pos.z = -dirOf('home') * goalZ; if (play.side === 'away' && guest9() && back(duo.p.pos.z)) duo.p.pos.z = -dirOf('away') * goalZ;      // wait behind your line until it is thrown
-  const run = u.t > .05 && u.t < PULL.plant; movePlayer(p, go.set(0, 0, run ? dir * (u.t < PULL.step ? .75 : 1) : 0), false, dt, dir < 0 ? Math.PI : 0);
+  if (u.t > .05) {                                           // one run from first step to release: the pace is set so that the line and the green zone come together, whenever the throw was started
+    const left = Math.max(0, Math.abs(p.pos.z) - goalZ - .35), time = !mine ? PULL.plant + .5 - u.t : u.hold ? (.97 - play.power) * PULL.charge : Math.max(0, PULL.plant + .2 - u.t) + .97 * PULL.charge, v = Math.min(tune.sprint * .92, left / Math.max(.05, time) * .74);      // a little under the even pace, so it keeps building
+    const fast = v > tune.jog; movePlayer(p, go.set(0, 0, dir * Math.min(1, v / (fast ? Math.max(tune.sprint, tune.jog) : tune.jog))), fast, dt, dir < 0 ? Math.PI : 0); if (Math.abs(p.pos.z) < goalZ + .12) p.pos.z = -dir * (goalZ + .12);
+  } else movePlayer(p, go.set(0, 0, 0), false, dt, dir < 0 ? Math.PI : 0);
   if (mine) { if (p.side === 'home') runUp9(u, p, dir, dt); else asGuest(() => runUp9(u, p, dir, dt));
-  } else if (u.t > PULL.plant - .15) { p.charging = true; if (u.t > PULL.plant + .4) { u.marks = [0, Math.random() < .4 + .6 * skill() ? 0 : .2]; throwPull(.79 + gauss() * (.16 - .12 * skill())); } }
+  } else if (u.t > PULL.plant - .15) { p.charging = true; if (u.t > PULL.plant + .4) { u.marks = [0, Math.random() < .4 + .6 * skill() ? 0 : .2]; throwPull(.8 + gauss() * (.15 - .11 * skill())); } }
 }
 function throwPull(power) {
   const u = play.pull, p = u.p, mine = p.side === 'home' || guest9(), own9 = p.side === 'home' ? team : foes, dir = -dirOf(play.side), miss = power < PULL.low ? PULL.low - power : power > PULL.high ? power - PULL.high : 0;
-  const feet = (pullScore(u.marks[0]) + pullScore(u.marks[1])) / 2, q = Math.max(0, feet * (1 - miss * 4)), off = ((1 - feet) * .2 + miss * .7) * (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * .5);
+  const feet = (pullScore(u.marks[0]) + pullScore(u.marks[1])) / 2, q = Math.max(0, feet * (1 - miss * (mine ? 6 : 4))), off = ((1 - feet) * .2 + miss * .7) * (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * .5);
   const D = (FIELD.length + 6) * (1 + (power - .8) * 1.15), yaw = (dir < 0 ? Math.PI : 0) + (mine ? u.aim : (Math.random() - .5) * .2) + off;
   play.charging = p.charging = false; const w = trimFor(p.pos, tv2.set(p.pos.x + Math.sin(yaw) * D, 0, p.pos.z + Math.cos(yaw) * D), p.throwType, 0, 0, .88); launch(p, w.yaw, w.D, null, tv2.set(0, 0, 0), 0, { type: p.throwType });
-  const f = play.flight; f.pull = true; f.time = (2.6 + 2 * Math.min(1, power / .8) * (.55 + .45 * q)) * (.35 + .75 * FIELD.length / 46); f.arc = (4 + 8 * q) * (.6 + .4 * FIELD.length / 46); f.curve *= 1.6; play.showMeter = .8;
+  const f = play.flight; f.pull = true; p.thru = .7; f.time = (2.6 + 2 * Math.min(1, power / .8) * (.55 + .45 * q)) * (.35 + .75 * FIELD.length / 46); f.arc = (4 + 8 * q) * (.6 + .4 * FIELD.length / 46); f.curve *= 1.6; play.showMeter = .8;
   const side = play.side === 'home' ? team : foes, t = nearest(side, f.spot); f.target = t; if (play.side === 'home') asHost(() => { control(t); play.aimStick = null; }); else if (duo.vs) seize9(t); play.aimStick = null; matchUp();
   { const d = own9.filter(q => q !== p && !led9(q)), rush = d.length && nearest(d, f.spot); if (rush && rush.man !== t) { const other = own9.find(q => q.man === t); if (other) other.man = rush.man; rush.man = t; } for (const q of d) q.seen.copy(q === rush ? f.meet : q.man.pos); f.rush = rush; }      // the closest one sprints straight at the catch
   for (const b of ['A', 'B', 'X', 'Y']) input.requireRelease(b);
-  if (mine) call(q > .9 ? 'Perfect pull!' : q > .55 ? 'Good pull' : 'Shaky pull'); asHost(() => setRole(play.side === 'home' ? (t === player ? 'catch' : 'support') : 'move'));
+  if (mine) call(q > .9 && !miss ? 'Perfect pull!' : q > .55 ? 'Good pull' : 'Shaky pull'); asHost(() => setRole(play.side === 'home' ? (t === player ? 'catch' : 'support') : 'move'));
 }
 
 /* Catching, intercepting and swatting */
@@ -7465,10 +7470,10 @@ function drawCatch9(now, dt) {                               // your meters: the
   const tiredBar = player.stam < .985 && !held && play.mode !== 'scored'; UI9.stam.hidden = !tiredBar;
   if (tiredBar) { screenPt.copy(player.root.position).project(camera); UI9.stam.style.transform = `translate(${(screenPt.x + 1) / 2 * innerWidth}px,${Math.min((1 - screenPt.y) / 2 * innerHeight + 20, floorY - 16)}px)`; UI9.stam.firstChild.style.transform = `scaleX(${player.stam})`; UI9.stam.className = player.tired ? 'tired' : ''; }
   if (play.mode === 'pull' && play.pull.p === player) {                     // the two footstep rings of the run-up
-    const u = play.pull, i = u.t < (PULL.step + PULL.plant) / 2 ? 0 : 1, left = [PULL.step, PULL.plant][i] - u.t, show = u.marks[i] === null && left > -PULL.ok && left < 1.1, rp = player.root.position, pad = input.device === 'controller';
-    UI9.closing.visible = UI9.goal.visible = show; player.ring.visible = !show; UI9.goal.material.color.set('#27d466'); const say = show || (!u.hold && u.t > PULL.plant - .3); UI9.cue.hidden = !say;
+    const u = play.pull, i = stepOf9(u), left = [PULL.step, PULL.plant][i] - u.t, show = u.marks[i] === null && left > -PULL.ok && left < 1.1, rp = player.root.position, pad = input.device === 'controller';
+    UI9.closing.visible = UI9.goal.visible = show; player.ring.visible = !show; UI9.goal.material.color.set('#27d466'); const say = show || (!u.hold && (u.marks[1] !== null || u.t > PULL.plant)); UI9.cue.hidden = !say;
     if (show) { for (const m of [UI9.closing, UI9.goal]) m.position.set(rp.x, .04, rp.z); UI9.closing.scale.setScalar(1 + 2.4 * Math.max(0, left) / RING_TIME); UI9.closing.material.color.set(Math.abs(left) <= PULL.good ? '#27d466' : SNOW ? '#1b2350' : '#ffffff'); }
-    if (say) { const now = show && Math.abs(left) <= PULL.good, text = show ? `${btn('A')} ${i ? 'Plant' : 'First'} step` : `Hold ${btn('RT')} or ${btn('LT')}, release in the green`; sayCue(text); UI9.cue.className = now ? 'now' : ''; screenPt.set(rp.x, 2.5, rp.z).project(camera); UI9.cue.style.transform = `translate(${(screenPt.x + 1) / 2 * innerWidth}px,${(1 - screenPt.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
+    if (say) { const now = show && Math.abs(left) <= PULL.good, text = (u.word ? `<b class="word9">${u.word}</b> ` : '') + (show ? `${btn('A')} ${i ? 'Plant' : 'First'} step` : `Hold ${btn('RT')} or ${btn('LT')}, release in the green`); sayCue(text); UI9.cue.className = now ? 'now' : ''; screenPt.set(rp.x, 2.5, rp.z).project(camera); UI9.cue.style.transform = `translate(${(screenPt.x + 1) / 2 * innerWidth}px,${(1 - screenPt.y) / 2 * innerHeight}px) translate(-50%,-100%)`; }
   }
 }
 function drawPower9(dt) {
