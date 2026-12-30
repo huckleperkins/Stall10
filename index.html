@@ -649,6 +649,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 107: hands. Fingers and thumbs bend (GRASP in 4. Players): loose on the run, open for a catch, round the rim of the disc, real fists. Hands that rest on a knee, a hip or the head really lie there.
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
+   Step 123: closer lineup shot before a match, and the camera runs ahead of the scorer on a victory lap.
    Step 122: flags leave room for the scoreboard, moonlight on the sea, team colors stay bright at night.
    Step 121: your player celebrates on the page after the tutorial; pinker petals.
    Step 120: snow lies in soft blue drifts with glints in it, and dust is wispy instead of round bubbles.
@@ -1892,7 +1893,7 @@ function boxScore() {
   return `<p class="motm">${inPic(top.T, top.i, 'big')}<small>Player of the match</small><b>${esc(top.q.name)}</b><span>${did || 'Steady all game'} · ${top.m.toFixed(1)}</span></p><div class="both"><div id="b-run">${runOf()}</div>${tugs()}</div><div class="boxes">` + sides.map(([L, S, T, w]) => `<table class="squad box"><thead><tr><th colspan="2">${iconOf(T) || `<i class="chip" style="background:${T.color}"></i>`}${esc(T.nick)}</th><th>G</th><th>A</th><th>Blk</th><th>Passes</th><th>Lost</th><th>Mark</th></tr></thead><tbody>${L.map((q, i) => { const s = S[i], m = markOf(s, w); return `<tr class="${T === match.us && !i ? 'me' : ''}"><td>${+q.number}</td><td>${inPic(T, i)}${esc(q.name)}</td><td>${s.g}</td><td>${s.a}</td><td>${s.b}</td><td>${s.p || 0}</td><td>${s.l || 0}</td><td><b class="mark ${m >= 8 ? 'hi' : m >= 6.3 ? 'mid' : 'lo'}">${m.toFixed(1)}</b></td></tr>`; }).join('')}</tbody></table>`).join('') + '</div>';
 }
 /* Before the first pull: a look round the ground, then both line-ups */
-const intro = { t: 0, on: false, long: false, cut: -1 }, INTRO = [2.9, 3.6, 3.6];
+const intro = { t: 0, on: false, long: false, cut: -1 }, INTRO = [3.2, 3.6, 3.6];
 function drawIntro(k) {
   const A = match ? match.us : { nick: 'Coral', color: '#ff4a2e' }, B = match ? match.foe : { nick: 'Blue', color: '#1c74ff' }, mean = i => match ? crewOvr2(match.squads[i]) : 0, list = i => match.squads[i].map((q, j) => `<li${!i && !j ? ' class="me"' : ''}><em>${+q.number}</em>${inPic(i ? match.foe : match.us, j)}${esc(q.name)}${badge(ovrOf(q))}</li>`).join('');
   $('i-card').innerHTML = k < 1 ? `<div class="vs"><div style="--c:${A.color}">${iconOf(A, 'big')}<b>${esc(A.nick)}</b>${match ? badge(mean(0), 'big') : ''}</div><i>v</i><div style="--c:${B.color}">${iconOf(B, 'big')}<b>${esc(B.nick)}</b>${match ? badge(mean(1), 'big') : ''}</div></div><p>${esc(match ? match.venue.name : `${prefs.rain ? { day: 'Rainy afternoon', sunset: 'Rainy evening', night: 'Rainy night' }[prefs.sky] || 'Rainy' : { day: 'Afternoon', sunset: 'Sunset', night: 'Night' }[prefs.sky] || 'Afternoon'} game, ${{ stadium: 'the stadium', beach: 'the beach', street: 'the cage' }[prefs.place] || 'the park'}`)}</p>${dareOn() ? `<ul class="aims7">${dareOn().aims.map(a => `<li>${star7(true)}${a[0]}</li>`).join('')}</ul>` : ''}` : `<div class="line" style="--c:${(k > 1 ? B : A).color}"><b>${iconOf(k > 1 ? B : A)}${esc((k > 1 ? B : A).nick)}</b><ul>${list(k - 1)}</ul></div>`;
@@ -5187,7 +5188,8 @@ function stepCelebrate(dt) {
       movePlayer(m, d < 4.5 ? go.multiplyScalar(-.45 / Math.max(.1, d)) : go.set(0, 0, 0), false, dt); return;
     }
     const k = sideOf(p).filter(q => q !== p).indexOf(m), sideA = cam.yaw + (k % 2 ? 1 : -1) * (1.25 - .45 * Math.floor(k / 2)), far = (act === 'flip' ? 2.6 : 1.5) + .35 * Math.floor(k / 2);      // spread out beside and behind the scorer, so the camera still sees them
-    slot.set(p.pos.x + Math.sin(sideA) * far - m.pos.x, 0, p.pos.z + Math.cos(sideA) * far - m.pos.z); const l = slot.length();
+    if (act === 'plane') { const row = 1 + Math.floor(k / 2), wing = p.yaw + Math.PI + (k % 2 ? 1 : -1) * .72; slot.set(p.pos.x + Math.sin(wing) * 1.75 * row - m.pos.x, 0, p.pos.z + Math.cos(wing) * 1.75 * row - m.pos.z); }      // a V of planes behind the leader
+    else slot.set(p.pos.x + Math.sin(sideA) * far - m.pos.x, 0, p.pos.z + Math.cos(sideA) * far - m.pos.z); const l = slot.length();
     if (act === 'plane') { if (mine !== 'plane' && d < 5) m.act = { type: 'plane', t: p.act.t, dur: p.act.dur }; movePlayer(m, l > .4 ? slot.multiplyScalar(Math.min(1, l) / l) : go.set(0, 0, 0), l > 3, dt); return; }      // everyone joins the lap
     if (POSES.includes(mine) || mine === 'five') { movePlayer(m, go.set(0, 0, 0), false, dt); if (mine !== 'five') faceCamera(m, dt); return; }
     if (l > .5) { movePlayer(m, slot.multiplyScalar(Math.min(1, l) / l), l > 2, dt); return; }
@@ -6820,9 +6822,10 @@ if (!$('half')) $('scene').insertAdjacentHTML('afterend', '<section id="half" cl
 const cheer8 = { on: false, t: 0, w: 0, side: 1, at: new THREE.Vector3(), q: new THREE.Quaternion() };
 function goalCam(dt) {                                       // called after the match camera has done its own thing, and takes over from it bit by bit
   const G = cheer8, p = play.scorer; if (play.mode !== 'scored' || !p || play.replayed || drill || demoing || screen.open || finale.on || photo.on) { G.on = false; G.w = 0; return; }
-  if (!G.on) { Object.assign(G, { on: true, t: 0, side: p.root.position.x * Math.cos(cam.yaw) - p.root.position.z * Math.sin(cam.yaw) > 0 ? 1 : -1 }); G.at.copy(p.root.position); }
+  if (!G.on) { Object.assign(G, { on: true, t: 0, lap: 0, a: undefined, side: p.root.position.x * Math.cos(cam.yaw) - p.root.position.z * Math.sin(cam.yaw) > 0 ? 1 : -1 }); G.at.copy(p.root.position); }
   G.t += dt; G.w = S3((G.t - .12) / 1.15); G.at.lerp(p.root.position, 1 - Math.exp(-7 * dt)); const act = p.act?.type, wide = ['plane', 'knees', 'flip'].includes(act) ? 1 : 0; G.wide = (G.wide || 0) + (wide - (G.wide || 0)) * (1 - Math.exp(-3 * dt));
-  const a = cam.yaw + G.side * (.62 - .16 * G.t), R = 4.7 + 1.1 * G.wide - .22 * Math.min(4, G.t), V = THREE.MathUtils, x = V.clamp(G.at.x - Math.sin(a) * R, -halfW - 4, halfW + 4), z = V.clamp(G.at.z - Math.cos(a) * R, -backZ - 8, backZ + 8);
+  const lap = act === 'plane', to9 = lap ? p.yaw + Math.PI + G.side * .42 : cam.yaw + G.side * (.62 - .16 * G.t); if (!G.w || G.a === undefined) G.a = to9; G.a = lap || G.lap > 0 ? G.a + angleTo(G.a, to9) * (1 - Math.exp(-2.1 * dt)) : to9; G.lap = lap ? 1.6 : Math.max(0, (G.lap || 0) - dt);      // on a lap with the arms out the camera runs ahead of them, looking back
+  const a = G.a, R = 4.7 + 1.1 * G.wide - .22 * Math.min(4, G.t), V = THREE.MathUtils, x = V.clamp(G.at.x - Math.sin(a) * R, -halfW - 4, halfW + 4), z = V.clamp(G.at.z - Math.cos(a) * R, -backZ - 8, backZ + 8);
   G.q.copy(camera.quaternion); camera.position.lerp(tv.set(x, 1.12 + .3 * G.wide, z), G.w); tv.copy(G.at).setY(1.34); camera.lookAt(tv); tv2.copy(camera.position); const to = camera.quaternion.clone(); camera.quaternion.copy(G.q).slerp(to, G.w); sky.position.copy(camera.position);
 }
 function goalWord(text, side) {                              // white (or dark) letters on a slanted band in the team's color, one after the other
@@ -7645,7 +7648,7 @@ function moveCamera(dt) {
   if (screen.open === 'intro') {                              // the opening shots
     intro.t += dt; const ends = intro.long ? INTRO : INTRO.slice(0, 1); let k = 0, t = intro.t; while (k < ends.length && t >= ends[k]) t -= ends[k++]; if (k >= ends.length) { actions.kick(); return; }
     if (intro.cut !== k) { intro.cut = k; drawIntro(k); if (k) sound.scuff(); else sound.cheer(); [team, foes].forEach((l, s) => l.forEach((p, i) => { p.act = { type: p.holding ? 'show' : ['cross', 'wave', 'ready', 'flex', 'cross', 'fist', 'ready'][(i + s * 2) % 7], t: .4 + i * .23, dur: 99 }; })); } for (const p of all) if (p.act) p.act.t += dt;
-    const u = t / ends[k], e = u * u * (3 - 2 * u), n = teamSize; if (!k) { const a = -2.5 + .8 * e, R = (halfW + 3) * (1.05 - .35 * e); camera.position.set(Math.sin(a) * R, 8.5 - 5.6 * e, Math.cos(a) * R * 1.35); camera.lookAt(1, 2.6 - 1.2 * e, 0); cam.focus.set(1.5, 0, 0); }
+    const u = t / ends[k], e = u * u * (3 - 2 * u), n = teamSize; if (!k) { const long9 = 1.3 + n * 1.18, a = -2.35 + (.72 + .1 * u) * e, R = (halfW + 3) * (1 - e) + (3.9 + long9 * .98) * e; camera.position.set(1.5 + Math.sin(a) * R, 6.5 - 4.7 * e, Math.cos(a) * R * 1.2); camera.lookAt(1.5, 1.6 - 1.45 * e, 0); cam.focus.set(1.5, 0, 0); }
     else { const s = k > 1 ? 1 : -1, z = s * (1.3 + (n - 1) * 1.18 * (s < 0 ? 1 - u : u) * 1) - s * .1; camera.position.set(-1.75, 1.5, z - .75); camera.lookAt(1.6, 1.32, z + .15 + (s < 0 ? -.55 : .55)); cam.focus.set(1.5, 0, z); } sky.position.copy(camera.position); return; }
   const f = 1 - Math.exp(-tune.camFollow * dt);
   if (closeUp() && !screen.open) { closeCamera(dt); return; }
