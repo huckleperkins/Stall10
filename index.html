@@ -648,7 +648,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 107: hands. Fingers and thumbs bend (GRASP in 4. Players): loose on the run, open for a catch, round the rim of the disc, real fists. Hands that rest on a knee, a hip or the head really lie there.
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
-   Step 112: deep runners stay in throwing range and bend across the field (bendWay in 60_ai.js); throws lead them round the bend, so the catch is on the run.
+   Step 113: the ground has real light: cloud shadows by day, evening light between the trees, pools and four soft shadows under the floodlights (ground9, lampShade in 30_world.js). A smoother see-through defender, one short row of hints.
    Step 110: past a defender the side picks the throw (gripFor in 50_play.js); a tutorial (20_tutorial.js); uniforms and athletic outfits; menus say so when the window does not have the controller; L3 or V sends a runner deep (sendDeep in 60_ai.js); a new logo picture.
    Units are metres and seconds. The pitch is centred on 0,0,0;
    its length runs along Z and its width along X.
@@ -912,17 +912,17 @@ function showHints() { if (hints9()) return; $('hints').innerHTML = hintsFor(rol
 function hintsFor(role, short = false) {
   const pad = input.device === 'controller', kb = t => `<kbd>${t}</kbd>`, k = btn, stick = pad ? kb('Left stick') : keysFor(...WASD9), arrows = pad ? kb('Right stick') : keysFor(...LOOK9), right = arrows, hint = (...rows) => rows.map(r => `<span${r.includes('<kbd') ? '' : ' class="lead"'}>${r}</span>`).join('');
   const look = `${pad ? kb('Right stick') : keysFor('rLeft', 'rRight')} Look around`, jukeKey = `${k('B')} Juke, twice to spin`, swap = solo() ? [] : [`${k('LB')} Switch player`], sprint = `${k('RT')} Sprint`;
-  const throwing = ['Tap to pass, or hold and let go in the green', `${k('RT')} Backhand`, `${k('LT')} Forehand`, `${k('RT')} + ${k('LT')} Hammer`];
+  const throwing = ['Tap to pass, hold for power', `${k('RT')} Backhand`, `${k('LT')} Forehand`, `${k('RT')} + ${k('LT')} Hammer`];
   const catching = ['If a meter shows, press in the green', `${k('A')} Catch`, `${k('B')} Jump`, `${k('X')} Dive or one hand`, `${k('RT')} Quick pass after`];
   const lock = `${k('RS')} ${discLock ? 'Free the camera' : 'Lock on the disc'}`, guard = [`${k('X')} Dive`, `${k('B')} Swat or lunge`, `${k('LT')} Stance, arms out`], stealing = hint('Run at the disc', `${k('B')} Swat`, `${k('X')} Dive`, `${k('A')} Intercept`, ...swap, sprint, lock);
   const full = (closeUp() && {
-    aim: hint(`${pad ? kb('Left stick') : keysFor('left', 'right')} Turn and aim`, ...throwing, `${right} Curve while charging`, `${k('LB')} Pump fake`, `${k('LS')} Send a runner deep`, `${k('RB')} Plays`),
+    aim: hint(`${pad ? kb('Left stick') : keysFor('left', 'right')} Turn and aim`, ...throwing, `${right} Curve`, `${k('LB')} Fake`, `${k('LS')} Send deep`),
     catch: hint(...catching), steal: stealing,
     support: hint(`${stick} Run`, `${k('A')} Call for the disc`, sprint, jukeKey, look),
     defend: hint(...(solo() ? ['Stay with the orange ring'] : swap), ...guard, sprint, look, lock),
     move: hint(`${stick} Move`, sprint, jukeKey, look)
   }[role]) || {
-    aim: hint(`${stick} Aim`, ...throwing, `${right} Curve, float, drive`, `${k('LB')} Pump fake while charging`, `${k('LS')} Send a runner deep`, `${k('RB')} Plays`),
+    aim: hint(`${stick} Aim`, ...throwing, `${right} Curve`, `${k('LB')} Fake`, `${k('LS')} Send deep`),
     catch: hint(...catching, `${stick} Adjust your run`), steal: stealing,
     defend: hint(...guard, ...swap, sprint, lock),
     move: hint(`${stick} Move`, sprint, `${pad ? kb('Flick right stick') : arrows} Juke`), watch: '',
@@ -3146,14 +3146,29 @@ const detailTex = new THREE.CanvasTexture(dc); detailTex.wrapS = detailTex.wrapT
 const soft = (inner, outer) => { const [c, k] = canvas2d(128, 128), gr = k.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, inner); gr.addColorStop(1, outer); k.fillStyle = gr; k.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
 const shadeTex = BEACH ? soft('rgba(74,40,18,1)', 'rgba(74,40,18,0)') : STREET ? soft('rgba(10,12,26,1)', 'rgba(10,12,26,0)') : SNOW ? soft('rgba(34,48,120,1)', 'rgba(34,48,120,0)') : soft('rgba(12,34,16,1)', 'rgba(12,34,16,0)');
 
+// The light that falls on the ground: warmer and cooler patches in the grass, and on top of that cloud shadows by day, long evening light between the trees, or pools under the floodlights.
+// ground9(where, how green) is what the ground's colour is multiplied by. The pitch, the rough round it and every blade of grass use the same one
+const NIGHT9 = !!MOOD.dark, DUSK9 = VENUE.sky === 'sunset', LAMPS = [[-1, -.62], [1, -.62], [-1, .62], [1, .62]].map(([x, z]) => [x * (halfW + 15), z * backZ]), GROUND9 = `
+float h9(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13 + p.y * 3.7); }
+float n9(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h9(i), h9(i + vec2(1., 0.)), f.x), mix(h9(i + vec2(0., 1.)), h9(i + 1.), f.x), f.y); }
+vec3 ground9(vec2 w, float green) {
+  float broad = n9(w * .05 + 3.) * .6 + n9(w * .17 + 40.) * .4, fine = n9(w * .9 + 7.); vec3 k = mix(vec3(1.), mix(vec3(.80, .915, .90), vec3(1.05, 1.0, .82), smoothstep(.2, .8, broad)) * (.95 + .1 * fine), green * ${SNOW ? '.0' : '1.'});
+  ${NIGHT9 ? `float pool = 0.; ${LAMPS.map(([x, z]) => `pool += exp(-dot(w - vec2(${(x * .42).toFixed(1)}, ${z.toFixed(1)}), w - vec2(${(x * .42).toFixed(1)}, ${z.toFixed(1)})) * .0058);`).join(' ')} k *= mix(vec3(.66, .73, .92), vec3(1.16, 1.15, 1.08), min(1., pool));`
+  : DUSK9 ? `vec2 to = vec2(${(MOOD.sun[0] / Math.hypot(MOOD.sun[0], MOOD.sun[2])).toFixed(4)}, ${(MOOD.sun[2] / Math.hypot(MOOD.sun[0], MOOD.sun[2])).toFixed(4)}); float along = dot(w, to), across = dot(w, vec2(-to.y, to.x)), reach = smoothstep(-${(halfW * 1.3).toFixed(1)}, ${(halfW * 1.1).toFixed(1)}, along);
+  float crowns = n9(vec2(across * .16 + 5., along * .022)) * .68 + n9(vec2(across * .47, along * .05 + 9.)) * .32, dim = smoothstep(.40, .60, crowns) * (.2 + .8 * reach); k *= mix(vec3(1.17, 1.06, .86), vec3(.60, .63, .86), dim * ${PARK ? '.85' : '.4'});`
+  : `vec2 drift = w * .02 + vec2(wind * .011, wind * .004); float cloud = smoothstep(.5, .72, n9(drift) * .66 + n9(drift * 2.7 + 20.) * .34); k *= mix(vec3(1.03, 1.02, 1.), vec3(.70, .78, .92), cloud * ${WET || SNOW ? '.25' : '.62'});`}
+  return k; }
+`;
+const lit9 = m => { const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.uniforms.wind = wind; sh.vertexShader = 'varying vec2 vW9;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW9 = (modelMatrix * vec4(position, 1.)).xz;');
+  sh.fragmentShader = 'varying vec2 vW9;\nuniform float wind;\n' + GROUND9 + sh.fragmentShader.replace('uniform float wind;\n', '').replace('#include <opaque_fragment>', 'outgoingLight *= ground9(vW9, smoothstep(.02, .16, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)));\n#include <opaque_fragment>'); }; const key = m.customProgramCacheKey; m.customProgramCacheKey = () => 'lit9' + key.call(m); return m; };
 // In tiles of about 8 m: as two huge triangles, half the pitch could vanish from some camera positions
 const flat = (w, l, material, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l, Math.ceil(w / 8), Math.ceil(l / 8)), material); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; scene.add(m); return m; };
-flat(500, 500, mat(COLORS.rough), -.03);
+flat(500, 500, lit9(mat(COLORS.rough)), -.03);
 const pitchMat = mat('#fff', { map: pitchTex });
 pitchMat.onBeforeCompile = sh => { sh.uniforms.wind = wind; sh.fragmentShader = 'uniform float wind;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `vec2 at = vMapUv * vec2(${pitchW.toFixed(1)}, ${pitchL.toFixed(1)});
   float gust = sin(at.x * .2 + at.y * .13 - wind * .9 + 1.4 * sin(at.y * .11 + wind * .2)) * .5 + .5, green = smoothstep(.04, .2, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
   outgoingLight *= 1. + green * (.13 * smoothstep(.72, .9, gust) - .02);\n#include <opaque_fragment>`); };      // bands of light roll over the grass with the wind
-flat(pitchW, pitchL, pitchMat, 0);
+lit9(pitchMat); flat(pitchW, pitchL, pitchMat, 0);
 flat(150, 150, mat('#fff', { map: detailTex, transparent: true, opacity: .3, depthWrite: false }), .004).renderOrder = -2;
 
 // Real blades of grass round the action. One patch of tufts that wraps along with play; each blade takes its colour from the painted pitch under it, so lines and end zones are painted grass
@@ -3162,16 +3177,25 @@ const TURF = { n: 56000, size: 34, at: { value: new THREE.Vector2() }, wide: { v
   G.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(Array(9).fill([0, 1, 0]).flat(), 3)); G.setAttribute('tip', new THREE.Float32BufferAttribute(tipAt, 1));
   const seat = new Float32Array(TURF.n * 4); for (let i = 0; i < TURF.n; i++) seat.set([rand() * TURF.size, rand() * TURF.size, rand() * 6.283, rand()], i * 4); G.setAttribute('seat', new THREE.InstancedBufferAttribute(seat, 4)); G.instanceCount = TURF.n;
   const m = mat('#fff', { side: THREE.DoubleSide }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { wind, at: TURF.at, wide: TURF.wide, pitchMap: { value: pitchTex } });
-    sh.vertexShader = `uniform float wind, wide; uniform vec2 at; uniform sampler2D pitchMap; attribute float tip; attribute vec4 seat; centroid varying vec3 vTurf;\n` + sh.vertexShader.replace('#include <begin_vertex>', `vec2 spot = mod(seat.xy - at, ${TURF.size.toFixed(1)}) - ${(TURF.size / 2).toFixed(1)}; float edge = max(abs(spot.x), abs(spot.y)); spot += at;
+    sh.vertexShader = `uniform float wind, wide; uniform vec2 at; uniform sampler2D pitchMap; attribute float tip; attribute vec4 seat; centroid varying vec3 vTurf;\n${GROUND9}` + sh.vertexShader.replace('#include <begin_vertex>', `vec2 spot = mod(seat.xy - at, ${TURF.size.toFixed(1)}) - ${(TURF.size / 2).toFixed(1)}; float edge = max(abs(spot.x), abs(spot.y)); spot += at;
   float grow = (1. - smoothstep(${(TURF.size * .33).toFixed(1)}, ${(TURF.size * .49).toFixed(1)}, edge)), tall = (.036 + .034 * seat.w) * grow, cs = cos(seat.z), sn = sin(seat.z), band = step(.5, fract((spot.y + ${backZ.toFixed(1)}) / ${(backZ * 4 / 18).toFixed(4)}));
   float gust = sin(spot.x * .2 + spot.y * .13 - wind * .9 + 1.4 * sin(spot.y * .11 + wind * .2)) * .5 + .5, sway = .35 * sin(wind * 3.1 + spot.x * 1.3 + spot.y * .9) * gust;
   vec3 transformed = vec3((position.x * cs - position.z * sn) * wide * (.6 + .4 * grow) + spot.x, position.y * tall, (position.x * sn + position.z * cs) * wide * (.6 + .4 * grow) + spot.y);
   transformed.x += tip * tall * (.35 * sn + sway); transformed.z += tip * tall * ((band - .5) * .9 + .3 * cs);
   vec2 uvAt = vec2(spot.x / ${pitchW.toFixed(2)} + .5, .5 - spot.y / ${pitchL.toFixed(2)}); vec3 paint = texture2D(pitchMap, uvAt).rgb; float green = smoothstep(.02, .2, paint.g - max(paint.r, paint.b));
-  vTurf = paint * mix(mix(.95, .84, green), 1.03 + green * (.17 + .24 * seat.w + .14 * smoothstep(.72, .9, gust)), tip) * mix(1., .97 + .07 * fract(seat.w * 7.3), green);`);
+  vTurf = paint * mix(mix(.95, .84, green), 1.03 + green * (.17 + .24 * seat.w + .14 * smoothstep(.72, .9, gust)), tip) * mix(1., .97 + .07 * fract(seat.w * 7.3), green) * ground9(spot, green);`);
     sh.fragmentShader = 'centroid varying vec3 vTurf;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= clamp(vTurf, .02, 1.6);').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;'); };      // both sides of a blade catch the light like the ground does
   const o = new THREE.Mesh(G, m); o.frustumCulled = false; o.receiveShadow = true; scene.add(o); return o; })();
-function drawTurf() { puffy.rotation.y = wind.value * .0016; const far = camera.position.distanceTo(cam.focus); TURF.at.value.set(cam.focus.x, cam.focus.z); TURF.wide.value = THREE.MathUtils.clamp(far / 9, .9, 2.4); turf.visible = !den.on && far < 42 && (PARK || BIG) && !SNOW; turf.geometry.instanceCount = Math.round(TURF.n * [1, .7, .45, .25][quality]); }
+// At night every tower throws a shadow of its own: a soft streak away from each lamp, fainter than the main one
+const lampShade = NIGHT9 ? (() => { const [c, k] = canvas2d(64, 128), im = k.createImageData(64, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) { const u = 1 - y / 127, w = .3 + .16 * Math.sin(Math.min(1, u * 1.3) * 3), e = Math.abs(x / 63 - .5) / w; im.data[(y * 64 + x) * 4 + 3] = 255 * Math.max(0, 1 - e * e) ** 1.4 * Math.min(1, u * 12) * (1 - u) ** 1.25; } k.putImageData(im, 0, 0);
+  const o = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#071a1c', transparent: true, opacity: .46, depthWrite: false }), 64); o.frustumCulled = false; o.renderOrder = -1; o.count = 0; scene.add(o); return o; })() : null, STREAK = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
+function drawStreaks(list) {
+  if (!lampShade) return; const [m, at, turn, size, upward] = STREAK; let n = 0; lampShade.visible = !den.on;
+  for (const p of list) for (const [x, z] of LAMPS) { if (n >= 64 || p.root?.visible === false) break; const dx = p.pos.x - x, dz = p.pos.z - z, d = Math.hypot(dx, dz), long = Math.min(4.2, 1.8 * d / 20); if (dx * sunDir.x + dz * sunDir.z < -.5 * d) continue;      // the lamp behind the real shadow has done its job already
+    lampShade.setMatrixAt(n++, m.compose(at.set(p.pos.x, .014, p.pos.z), turn.setFromAxisAngle(upward, Math.atan2(-dx, -dz)), size.set(.78, 1, long))); }
+  lampShade.count = n; lampShade.instanceMatrix.needsUpdate = true;
+}
+function drawTurf() { drawStreaks(all); puffy.rotation.y = wind.value * .0016; const far = camera.position.distanceTo(cam.focus); TURF.at.value.set(cam.focus.x, cam.focus.z); TURF.wide.value = THREE.MathUtils.clamp(far / 9, .9, 2.4); turf.visible = !den.on && far < 42 && (PARK || BIG) && !SNOW; turf.geometry.instanceCount = Math.round(TURF.n * [1, .7, .45, .25][quality]); }
 
 // Sky: a painted dome that travels with the camera, and hills on the horizon
 const [skyC, sk] = canvas2d(2048, 1024);
@@ -3434,7 +3458,7 @@ function plough(p, dt) {
 }
 function drawTreads(dt) { if (rutMesh) { for (let i = 0; i < RUTS; i++) { if (ruts[i] > 0) ruts[i] = Math.max(0, ruts[i] - dt); rutFade.array[i] = Math.min(1, ruts[i] / 5); } rutFade.needsUpdate = true; } if (!treadMesh) return; for (let i = 0; i < TREADS; i++) { if (treads[i] > 0) treads[i] = Math.max(0, treads[i] - dt); treadFade.array[i] = Math.min(1, treads[i] / 4) * .85; } treadFade.needsUpdate = true; }
 
-// Rain: streaks in a box that travels with the camera, and rings where drops land. The graphics chip moves them all
+// Rain: lampShade in a box that travels with the camera, and rings where drops land. The graphics chip moves them all
 const rain = WET ? (() => {
   const N = 1500, R = 420, box = new THREE.Vector3(34, 17, 34), time = { value: 0 }, near = { value: new THREE.Vector3() }, seeds = n => new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n * 4 }, () => Math.random())), 4), quad = g => { const q = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); q.index = p.index; q.setAttribute('position', p.attributes.position); q.setAttribute('seed', seeds(g)); q.instanceCount = g; return q; };
   const fall = new THREE.Mesh(quad(N), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time, box: { value: box }, tone: { value: new THREE.Color(MOOD.dark ? '#a9c4ff' : '#ffffff').multiplyScalar(MOOD.dark ? .9 : 1.1) } }, side: THREE.DoubleSide,
@@ -3507,8 +3531,8 @@ float folds(vec3 p) { return sin(p.y * 31. + 2.6 * sin(p.x * 14. + p.z * 9.) + p
 const partMat = fleshed(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: softLight, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
 const bodyInk = new THREE.MeshBasicMaterial({ color: '#141a3a', side: THREE.BackSide });
 bodyInk.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'float away = length((modelViewMatrix * vec4(position, 1.)).xyz); vec3 transformed = position + normal * (.0022 + .00068 * min(34., away));'); };      // a fine line, much thinner than the scenery's
-const veiled = (m, veil) => { const v = m.clone(), base = m.onBeforeCompile;      // the same look, but see-through as a fine dot pattern: no insides showing, no sorting trouble
-  v.onBeforeCompile = (sh, r) => { base(sh, r); sh.uniforms.veil = veil; sh.fragmentShader = 'uniform float veil;\nfloat bay(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }\n' + sh.fragmentShader.replace('void main() {', 'void main() {\nif (bay(gl_FragCoord.xy * .5) * .25 + bay(gl_FragCoord.xy) + .03 > veil) discard;'); };
+const veiled = (m, veil) => { const v = m.clone(), base = m.onBeforeCompile; v.alphaToCoverage = true;      // the same look, but see-through: each pixel keeps part of its four samples, with a fine pattern to fill in the steps. No insides showing, no sorting trouble
+  v.onBeforeCompile = (sh, r) => { base(sh, r); sh.uniforms.veil = veil; sh.fragmentShader = 'uniform float veil;\nfloat bay(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat seen9 = veil + (bay(gl_FragCoord.xy * .5) * .25 + bay(gl_FragCoord.xy) - .47) * .24; if (seen9 < .05) discard; gl_FragColor.a = clamp(seen9, 0., 1.);'); };
   return v; };
 
 /* ---------- 4b. The stadium ----------
