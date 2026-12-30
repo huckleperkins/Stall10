@@ -648,6 +648,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 107: hands. Fingers and thumbs bend (GRASP in 4. Players): loose on the run, open for a catch, round the rim of the disc, real fists. Hands that rest on a knee, a hip or the head really lie there.
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
+   Step 114: a cleaner aim arrow, dust in the color of the ground, light along everybody's edges at night and at sunset, the stand throws a shadow in the stadium.
    Step 113: the ground has real light: cloud shadows by day, evening light between the trees, pools and four soft shadows under the floodlights (ground9, lampShade in 30_world.js). A smoother see-through defender, one short row of hints.
    Step 110: past a defender the side picks the throw (gripFor in 50_play.js); a tutorial (20_tutorial.js); uniforms and athletic outfits; menus say so when the window does not have the controller; L3 or V sends a runner deep (sendDeep in 60_ai.js); a new logo picture.
    Units are metres and seconds. The pitch is centred on 0,0,0;
@@ -3156,7 +3157,7 @@ vec3 ground9(vec2 w, float green) {
   ${NIGHT9 ? `float pool = 0.; ${LAMPS.map(([x, z]) => `pool += exp(-dot(w - vec2(${(x * .42).toFixed(1)}, ${z.toFixed(1)}), w - vec2(${(x * .42).toFixed(1)}, ${z.toFixed(1)})) * .0058);`).join(' ')} k *= mix(vec3(.66, .73, .92), vec3(1.16, 1.15, 1.08), min(1., pool));`
   : DUSK9 ? `vec2 to = vec2(${(MOOD.sun[0] / Math.hypot(MOOD.sun[0], MOOD.sun[2])).toFixed(4)}, ${(MOOD.sun[2] / Math.hypot(MOOD.sun[0], MOOD.sun[2])).toFixed(4)}); float along = dot(w, to), across = dot(w, vec2(-to.y, to.x)), reach = smoothstep(-${(halfW * 1.3).toFixed(1)}, ${(halfW * 1.1).toFixed(1)}, along);
   float crowns = n9(vec2(across * .16 + 5., along * .022)) * .68 + n9(vec2(across * .47, along * .05 + 9.)) * .32, dim = smoothstep(.40, .60, crowns) * (.2 + .8 * reach); k *= mix(vec3(1.17, 1.06, .86), vec3(.60, .63, .86), dim * ${PARK ? '.85' : '.4'});`
-  : `vec2 drift = w * .02 + vec2(wind * .011, wind * .004); float cloud = smoothstep(.5, .72, n9(drift) * .66 + n9(drift * 2.7 + 20.) * .34); k *= mix(vec3(1.03, 1.02, 1.), vec3(.70, .78, .92), cloud * ${WET || SNOW ? '.25' : '.62'});`}
+  : `vec2 drift = w * .02 + vec2(wind * .011, wind * .004); float cloud = smoothstep(.5, .72, n9(drift) * .66 + n9(drift * 2.7 + 20.) * .34); k *= mix(vec3(1.03, 1.02, 1.), vec3(.70, .78, .92), cloud * ${WET || SNOW ? '.25' : BIG ? '.0' : '.62'});${BIG && !WET && !SNOW ? ` float roof = ${(-halfW + (teamSize > 3 ? 7 : 5)).toFixed(1)} + .5 * sin(w.y * .06); k *= mix(vec3(1.03, 1.02, 1.), vec3(.45, .54, .80), 1. - smoothstep(roof - .35, roof + .35, w.x));` : ''}`}
   return k; }
 `;
 const lit9 = m => { const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.uniforms.wind = wind; sh.vertexShader = 'varying vec2 vW9;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW9 = (modelMatrix * vec4(position, 1.)).xz;');
@@ -3426,8 +3427,8 @@ function softMat(color) {                                   // round and soft at
   };
   return m;
 }
-const puffs = Array.from({ length: 24 }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: .1 })), puffGeo = new THREE.SphereGeometry(1, 14, 10), puffFade = new THREE.InstancedBufferAttribute(new Float32Array(24), 1), puffMesh = new THREE.InstancedMesh(puffGeo, softMat(SNOW ? '#ffffff' : WET > .2 && !BEACH ? '#dcebf7' : '#fdfbe4'), 24); puffGeo.setAttribute('fade', puffFade); puffMesh.frustumCulled = false; puffMesh.visible = false; scene.add(puffMesh);
-function drawPuffs(dt) { let any = false; puffs.forEach((q, i) => { if (q.life > 0) { any = true; q.life -= dt; q.v.multiplyScalar(Math.exp(-4 * dt)); q.p.addScaledVector(q.v, dt); } const u = 1 - Math.max(0, q.life) / q.long; const k = q.life > 0 ? q.r * (.35 + 1.05 * (1 - (1 - u) * (1 - u))) : 0; puffFade.array[i] = q.life > 0 ? .62 * Math.min(1, u * 8) * (1 - u) : 0; puffMesh.setMatrixAt(i, M.compose(q.p, Q.identity(), S.set(k, k * .72, k))); }); puffMesh.visible = any; if (any) { puffMesh.instanceMatrix.needsUpdate = true; puffFade.needsUpdate = true; } }
+const puffs = Array.from({ length: 24 }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: .1 })), puffGeo = new THREE.SphereGeometry(1, 14, 10), puffFade = new THREE.InstancedBufferAttribute(new Float32Array(24), 1), puffMesh = new THREE.InstancedMesh(puffGeo, softMat(SNOW ? '#ffffff' : WET > .2 && !BEACH ? '#dcebf7' : BEACH ? '#f4dcaa' : STREET ? '#cfd4e2' : MOOD.dark ? '#8fb98a' : '#dcefb0'), 24), puffK = SNOW || BEACH ? .62 : STREET ? .42 : .36; puffGeo.setAttribute('fade', puffFade); puffMesh.frustumCulled = false; puffMesh.visible = false; scene.add(puffMesh);
+function drawPuffs(dt) { let any = false; puffs.forEach((q, i) => { if (q.life > 0) { any = true; q.life -= dt; q.v.multiplyScalar(Math.exp(-4 * dt)); q.p.addScaledVector(q.v, dt); } const u = 1 - Math.max(0, q.life) / q.long; const k = q.life > 0 ? q.r * (.35 + 1.05 * (1 - (1 - u) * (1 - u))) : 0; puffFade.array[i] = q.life > 0 ? puffK * Math.min(1, u * 8) * (1 - u) : 0; puffMesh.setMatrixAt(i, M.compose(q.p, Q.identity(), S.set(k, k * .72, k))); }); puffMesh.visible = any; if (any) { puffMesh.instanceMatrix.needsUpdate = true; puffFade.needsUpdate = true; } }
 function kick(pos, n, power = 1) { if (n > 6) for (let i = 0; i < (n > 12 ? 6 : 3); i++) { const q = puffs[puffAt++ % 24], a = Math.random() * 6.3; q.life = q.long = .5 - Math.random() * .16; q.r = (.15 + Math.random() * .1) * power; q.p.set(pos.x + Math.cos(a) * .15, .1, pos.z + Math.sin(a) * .15); q.v.set(Math.cos(a) * 1.7, .7, Math.sin(a) * 1.7); }      // cartoon dust
   for (let i = 0; i < n; i++) { const b = bits[bitAt++ % 90]; b.life = .35 + Math.random() * .3; b.p.set(pos.x + (Math.random() - .5) * .3, .05, pos.z + (Math.random() - .5) * .3); b.v.set((Math.random() - .5) * 3 * power, 1 + Math.random() * 1.8 * power, (Math.random() - .5) * 3 * power); } }
 function drawBits(dt) { bits.forEach((b, i) => { if (b.life > 0) { b.life -= dt; b.v.y -= 9.8 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < .03) { b.p.y = .03; b.v.set(0, 0, 0); } } bitMesh.setMatrixAt(i, M.compose(b.p, Q.setFromEuler(E.set(i, b.life * 9, i)), S.setScalar(b.life > 0 ? Math.min(1, b.life * 6) * (.45 + i * 7 % 10 / 13) : 0))); }); bitMesh.instanceMatrix.needsUpdate = true; }
@@ -3524,6 +3525,7 @@ float folds(vec3 p) { return sin(p.y * 31. + 2.6 * sin(p.x * 14. + p.z * 9.) + p
     if (vKind < .5) { float deep = 1. - smoothstep(.03, .3, dot(diffuseColor.rgb, vec3(.3, .59, .11))), shadeside = 1. - smoothstep(-.1, .5, lit); outgoingLight += (diffuseColor.rgb * vec3(1.15, 1., .92) + vec3(.012, .007, .005)) * deep * (.3 + .95 * shadeside) * min(1., directionalLights[0].color.g * .4); }      // light thrown back up by the ground, so a dark face in the shade is still a face
     outgoingLight += (vKind < .5 ? .13 : vKind < 1.5 ? .05 : .2) * shine * vec3(1., .95, .82);
     outgoingLight += (diffuseColor.rgb * .75 + .14) * smoothstep(.58, .9, edge) * (.22 + .6 * saturate(lit + .35));             // sun catching the edges
+${MOOD.dark ? `{ vec3 up9 = inverseTransformDirection(normal, viewMatrix); outgoingLight += (diffuseColor.rgb * .8 + .1) * smoothstep(.42, .86, edge) * (.25 + .75 * saturate(up9.y * .7 + .55)) * vec3(.62, .74, .98); }      // at night the floodlights draw a cool line round everybody` : VENUE.sky === 'sunset' ? `outgoingLight += (diffuseColor.rgb * .5 + .14) * smoothstep(.38, .84, edge) * saturate(lit + .2) * vec3(1.25, .74, .36);      // low sun, gold along the sunny side` : ''}
     if (vKind < .5) { float most = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), over = most - .68; if (over > 0.) outgoingLight *= (.68 + over / (1. + over * 2.3)) / most; }      // pale skin in low sun keeps its shape and colour instead of burning out
   #endif
   }
@@ -4854,8 +4856,17 @@ function drawAir(now) {
   airArrows.material.color.set(color); for (let i = 0; i < COURSE; i++) { const s = i < airPath.n ? lim((airPath.t[i] - f.t - .02) * 9, 0, 1) : 0; airArrows.setMatrixAt(i, wayM.compose(wayP.set(airPath.x[i] || 0, .07, airPath.z[i] || 0), wayQ.setFromAxisAngle(UP, airPath.yaw[i] || 0), wayS.setScalar(s || .0001))); } airArrows.instanceMatrix.needsUpdate = true;
 }
 const spotRings = Array.from({ length: 7 }, () => decal(new THREE.RingGeometry(.5, .72, 32), '#ffe03a', .95)), spotArrow = new THREE.Shape([[-.09, 0], [-.09, .82], [-.3, .82], [0, 1], [.3, .82], [.09, .82], [.09, 0]].map(([x, y]) => new THREE.Vector2(x, y))), spotArrows = spotRings.map(() => decal(new THREE.ShapeGeometry(spotArrow), '#ffe03a', .6));
-const aimShape = new THREE.Shape([[-.05, 1], [-.16, 4], [-.42, 4], [0, 5], [.42, 4], [.16, 4], [.05, 1]].map(([x, y]) => new THREE.Vector2(x, y)));
-const aimArrow = decal(new THREE.ShapeGeometry(aimShape), SNOW ? '#ff8a00' : '#fff7a8', SNOW ? .95 : .8);
+const aimArrow = (() => {                                 // where you are pointing: chevrons that run outward from your feet into an arrowhead
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, extensions: { derivatives: true }, uniforms: { clock: { value: 0 }, tone: { value: new THREE.Color(SNOW ? '#ff8a00' : '#ffe45c') }, line: { value: new THREE.Color(COLORS.ink) } },
+    vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float clock; uniform vec3 tone, line; varying vec2 q;
+void main() {
+  float x = abs(q.x), w = .012 + fwidth(q.y), head = max((q.y - 5.) * .42 + x * .908, 4.05 + x * .42 - q.y), body = fract((q.y + x * .75 - clock * 2.4) / .62), wide = .13 + .045 * (q.y - .8);      // head: how far outside the arrowhead you are
+  float chevron = smoothstep(.0, w * 2., body) * (1. - smoothstep(.5 - w * 2., .5, body)) * (1. - smoothstep(wide - w, wide + w, x)) * smoothstep(.9, 2.6, q.y) * (1. - smoothstep(3.75, 3.95, q.y + x * .4));
+  float inside = 1. - smoothstep(-w, w, head), rim = 1. - smoothstep(.055 - w, .055 + w, head); vec3 c = mix(line, mix(tone, vec3(1.), .25 * smoothstep(4.1, 4.9, q.y)), max(inside, chevron)); float a = max(rim * .95, chevron * .85); if (a < .01) discard; gl_FragColor = vec4(c, a);
+  #include <colorspace_fragment>
+}` });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 4.6).translate(0, 2.9, 0), m), g = new THREE.Group(); o.rotation.x = -Math.PI / 2; o.scale.set(1.35, 1.25, 1); o.renderOrder = 2; g.add(o); g.visible = false; g.clock = m.uniforms.clock; scene.add(g); return g; })();
 
 const DOTS = 18, dots = new THREE.InstancedMesh(new THREE.CircleGeometry(.13, 12), new THREE.MeshBasicMaterial({ color: '#fff7a8', transparent: true, opacity: .9, depthWrite: false }), DOTS); dots.frustumCulled = false; dots.visible = false; scene.add(dots);
 const shape = { from: null, dir: new THREE.Vector3() }, dotFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), dotM = new THREE.Matrix4(), dotS = new THREE.Vector3(), dotP = new THREE.Vector3();
@@ -7370,7 +7381,7 @@ function stepHints(dt) {                                    // the button hints 
 }
 function drawAiming9(now, dt) {                              // who your throw is going to
   const held = play.mode === 'held' && play.holder === player;
-  drawPath(held && play.charging && !duo.vs); aimArrow.visible = held && !play.charging; aimArrow.position.set(player.root.position.x, .036, player.root.position.z); aimArrow.rotation.y = play.aim + Math.PI;
+  drawPath(held && play.charging && !duo.vs); aimArrow.visible = held && !play.charging; aimArrow.clock.value = performance.now() / 1000 % 62; aimArrow.position.set(player.root.position.x, .036, player.root.position.z); aimArrow.rotation.y = play.aim + Math.PI;
   const t = held ? play.target : null, flying = play.mode === 'flight';
   targetRing.visible = !!t || play.mode === 'loose'; leadMark.visible = !!t && !duo.vs;
   if (play.mode === 'loose') targetRing.material.color.set('#35e0ff'); else if (t && (t.calling || (play.lookAt -= dt) <= 0 || play.lookOn !== t)) { play.lookAt = .1; play.lookOn = t; const ok = Math.max(catchChance(player, t, play.charging ? play.type : 'X', 0), play.charging ? 0 : catchChance(player, t, 'B', 0)); targetRing.material.color.set(!ok || t.calling || ok > .7 ? '#35e0ff' : ok > .35 ? '#ffd23d' : '#ff4a2e'); }      // blue: open, yellow: risky, red: covered
