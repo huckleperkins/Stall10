@@ -645,6 +645,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 107: hands. Fingers and thumbs bend (GRASP in 4. Players): loose on the run, open for a catch, round the rim of the disc, real fists. Hands that rest on a knee, a hip or the head really lie there.
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
+   Step 111: deep runners stay in throwing range and bend across the field (bendWay in 60_ai.js); throws lead them round the bend, so the catch is on the run.
    Step 110: past a defender the side picks the throw (gripFor in 50_play.js); a tutorial (20_tutorial.js); uniforms and athletic outfits; menus say so when the window does not have the controller; L3 or V sends a runner deep (sendDeep in 60_ai.js); a new logo picture.
    Units are metres and seconds. The pitch is centred on 0,0,0;
    its length runs along Z and its width along X.
@@ -5867,6 +5868,23 @@ let sendDeep = () => {
   const { q, x } = free.map(rate).sort((a, b) => a.v - b.v)[0], z = dir * Math.min(backZ - 3, Math.max(Math.min(dir * at.z + 40, goalZ + FIELD.endZone * .6), dir * q.pos.z + 12)); q.home = null; q.back9 = 0;
   setOff(q, { legs: [{ x: lim(x + (q.pos.x - x) * .35, 1.5 - halfW, halfW - 1.5), z }], duty: 'deep' }, .15); if (!q.cut) return false; shout(q, 'Going deep!', 0); sound.move(); if (drill) note('deep'); return true;
 };
+/* Nobody can throw it farther than their arm. A deep runner who gets near the end of that range turns across the field and keeps running along the edge of it, toward the open side */
+function bendWay(m, c, x, z, q) {                           // which way a deep runner at x, z goes next. False: straight on
+  const h = play.holder, L = c.legs[c.leg]; if (!h || !L) return false; const X = x - h.pos.x, Z = z - h.pos.z, g = Math.hypot(X, Z) || 1, rx = X / g, rz = Z / g, d = Math.hypot(L.x - x, L.z - z) || 1, ux = (L.x - x) / d, uz = (L.z - z) / d;
+  const v = lim(((h === player && play.charging ? farthest() : THROWS.B.max + arm(h)) - 3 - g) / 7, -.6, 1); if (!c.turned && v >= ux * rx + uz * rz) { q.set(ux, 0, uz); return false; }
+  if (!c.bend9) { const f = nearest(THEM, m.pos), room = s => (s > 0 ? halfW - x : halfW + x) + (Math.sign(m.pos.x - f.pos.x) === s ? 5 : 0); c.bend9 = room(1) > room(-1) ? 1 : -1; }
+  const w = Math.sqrt(1 - v * v) * c.bend9 * (Math.sign(rz) || 1); q.set(rx * v + rz * w, 0, rz * v - rx * w); return c.turned = true;      // once they have turned they stay with it
+}
+const bent9 = new THREE.Vector3(), deepPace = m => my(m, 'speed', .1) * tune.sprint * pace(m);
+function bendIn(m, c, dt) {
+  if (!bendWay(m, c, m.pos.x, m.pos.z, bent9)) return false; c.t = Math.max(c.t, 4);
+  if (c.bend9 * m.pos.x > halfW - 2.5) { if (aimedAt() !== m) { m.cut = null; m.back9 = 7; holdSpot(m, dt); return true; } c.bend9 = -c.bend9; }
+  movePlayer(m, go.copy(bent9), true, dt); return true;
+}
+function deepAhead(m, t, out) {                             // the same run, looked at in advance, so a throw leads them round the bend
+  const c = m.cut, v = deepPace(m), keep = c.bend9, was = c.turned; let x = m.pos.x, z = m.pos.z, vx = m.vel.x, vz = m.vel.z; for (let left = t; left > .001; left -= .15) { const h = Math.min(.15, left); bendWay(m, c, x, z, bent9); const k = Math.min(1, h * 5); vx += (bent9.x * v - vx) * k; vz += (bent9.z * v - vz) * k; x += vx * h; z += vz * h; if (c.bend9 * x > halfW - 2.5) c.bend9 = -c.bend9; }
+  c.bend9 = keep || c.bend9; c.turned = was; out.x = x; out.z = z; return out;
+}
 function runCut(m, dt) {
   const c = m.cut; let L = c.legs[c.leg]; c.t += dt; const aimed = aimedAt() === m;
   if (L.hold !== undefined) { if (c.t < L.hold || aimed) { holdSpot(m, dt, true); return; } L = c.legs[++c.leg]; }
@@ -5887,6 +5905,7 @@ function runCut(m, dt) {
       c.look = .12; const h = play.mode === 'held' ? play.holder : null; if (h && !aimed && c.t > .8 && off.clock > c.prime - .2) { c.bad = Math.max(catchChance(h, m, 'X', 0), catchChance(h, m, 'B', 0)) < CUTS.bad ? c.bad + .12 : 0;
         if (c.bad > .3) { if (c.tries < 2) expect(off.at, off.wait); const i = c.tries < 2 ? think(m, .2, c.duty) : null; if (i && i.legs && i.v > .16) setOff(m, i, .2, c.tries + 1); else m.cut = null; if (!m.cut) { holdSpot(m, dt); return; } } } }
   }
+  if (c.duty === 'deep' && play.mode === 'held' && bendIn(m, c, dt)) return;
   movePlayer(m, go.set(dx / d, 0, dz / d).multiplyScalar(c.zoned && c.leg === c.legs.length - 1 ? Math.min(1, Math.max(.2, d / 2.2)) : 1), !L.easy, dt);
 }
 function holdSpot(m, dt, still) {                           // in the shape, facing the disc. Behind the play or a long way off: run
@@ -5894,7 +5913,8 @@ function holdSpot(m, dt, still) {                           // in the shape, fac
   const face = d < 1.2 && m.vel.length() < 2 ? Math.atan2(at.x - m.pos.x, at.z - m.pos.z) : undefined; movePlayer(m, go.set(dx, 0, dz).multiplyScalar(d < .6 ? 0 : Math.min(1, d / 2.4) * (rush ? 1 : .85) / d), rush && d > 2.5, dt, face);
 }
 function ahead(m, t, out) {                                 // where a player will be t seconds from now. A teammate's cut is known, so a pass can go to where they are about to break
-  const c = m.cut; if (c && c.path && !led9(m)) { pathAt(c, c.t, pa); pathAt(c, c.t + t, pb); out.x = m.pos.x + pb.x - pa.x; out.z = m.pos.z + pb.z - pa.z; } else { out.x = m.pos.x + m.vel.x * t; out.z = m.pos.z + m.vel.z * t; } return out;
+  const c = m.cut; if (c && c.duty === 'deep' && play.mode === 'held' && !led9(m)) return deepAhead(m, t, out);
+  if (c && c.path && !led9(m)) { pathAt(c, c.t, pa); pathAt(c, c.t + t, pb); out.x = m.pos.x + pb.x - pa.x; out.z = m.pos.z + pb.z - pa.z; } else { out.x = m.pos.x + m.vel.x * t; out.z = m.pos.z + m.vel.z * t; } return out;
 }
 function newCut(m, reset) {                                 // look at a few dozen places to run and take the most open one
   const dir = dirOf(m.side), at = m.side === 'home' && play.mode !== 'off' ? off.at : play.holder ? play.holder.pos : play.pos, foe = nearest(rivals(m), m.pos), zoned = m.side === 'home' && zoneOn(), shape = !reset && !zoned && play.sets[m.side] !== 'free' && cutPattern(m); let best = null, top = -Infinity;   // against a zone, look for the holes and sit in them
