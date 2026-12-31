@@ -38,6 +38,7 @@ Blows draw blood: drops that fall and mark the ground, stains on clothes and bla
 The parts are in `src/`, joined in order of their number by `./build.sh` into `index.html`. Edit the parts, never `index.html`.
 
 - `30_light.js`, `49_nature.js`, `50_world.js`: sky and weather, trees and leaves, ground, water and buildings
+- `43_hides.js`: the fur and scales that beasts wear
 - `46_people.js`: how heroes are dressed, and every monster with its numbers
 - `47_rules.js`: races, classes, backgrounds, gear and spells, as tables
 - `48_sheet.js`: works out a character from those tables
