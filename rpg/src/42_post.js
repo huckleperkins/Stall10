@@ -7,6 +7,7 @@ const lens = (() => {
   const target = (type = THREE.HalfFloatType) => new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   const main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const shade = target(THREE.UnsignedByteType), shade2 = target(THREE.UnsignedByteType), glow = [target(), target(), target(), target()], rise = [target(), target(), target()], back = [target(), target()];
+  const WHOLE = `vec3 whole(sampler2D t, vec2 u, vec2 e) { vec3 c = texture2D(t, u).rgb; if (any(isnan(c)) || any(isinf(c))) { c = texture2D(t, u + e * 2.).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.); } return c; }      // a broken pixel takes its neighbour's colour, so no blur can spread it\n`;
   const eye = { depth: U(main.depthTexture), k: U(new THREE.Vector2()), nf: U(new THREE.Vector2(.5, 400)), px: U(new THREE.Vector2()) };
   const see = `uniform sampler2D depth; uniform vec2 k, nf, px;
 float far(vec2 u) { float d = texture2D(depth, u).r * 2. - 1.; return 2. * nf.x * nf.y / (nf.y + nf.x - d * (nf.y - nf.x)); }
@@ -21,14 +22,14 @@ void main() {
 }`, { ...eye, size: U(.62) });
   const calm = pass(see + `uniform sampler2D tex; uniform vec2 way;
 void main() { float z = far(v), sum = 0., w = 0.; for (int i = -3; i <= 3; i++) { vec2 u = v + way * px * float(i); float q = exp(-float(i * i) * .16) * max(.001, 1. - abs(far(u) - z) * 2.2); sum += texture2D(tex, u).r * q; w += q; } gl_FragColor = vec4(vec3(sum / w), 1.); }`, { ...eye, tex: U(null), way: U(new THREE.Vector2(1, 0)) });
-  const bright = pass(`uniform sampler2D tex; uniform vec2 px; uniform float over;
-vec3 take(vec2 o) { vec3 c = min(texture2D(tex, v + o * px).rgb, vec3(6.)); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(over, over + .5, l); }
+  const bright = pass(WHOLE + `uniform sampler2D tex; uniform vec2 px; uniform float over;
+vec3 take(vec2 o) { vec3 c = min(whole(tex, v + o * px, px), vec3(6.)); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(over, over + .5, l); }
 void main() { gl_FragColor = vec4((take(vec2(-1., -1.)) + take(vec2(1., -1.)) + take(vec2(-1., 1.)) + take(vec2(1., 1.))) * .25, 1.); }`, { tex: U(main.texture), px: U(new THREE.Vector2()), over: U(MOOD.over) });
   const down = pass(`uniform sampler2D tex; uniform vec2 px; void main() { gl_FragColor = (texture2D(tex, v) * 4. + texture2D(tex, v - px) + texture2D(tex, v + px) + texture2D(tex, v + vec2(px.x, -px.y)) + texture2D(tex, v - vec2(px.x, -px.y))) / 8.; }`, { tex: U(null), px: U(new THREE.Vector2()) });
   const up = pass(`uniform sampler2D tex, own; uniform vec2 px; void main() { vec4 c = texture2D(tex, v + vec2(-px.x * 2., 0.)) + texture2D(tex, v + vec2(px.x * 2., 0.)) + texture2D(tex, v + vec2(0., px.y * 2.)) + texture2D(tex, v - vec2(0., px.y * 2.)) + 2. * (texture2D(tex, v + px) + texture2D(tex, v - px) + texture2D(tex, v + vec2(px.x, -px.y)) + texture2D(tex, v - vec2(px.x, -px.y))); gl_FragColor = c / 12. * .75 + texture2D(own, v) * .6; }`, { tex: U(null), own: U(null), px: U(new THREE.Vector2()) });
-  const loose = pass(see + `uniform sampler2D tex; uniform float focus; void main() { vec4 sum = vec4(0.); for (int i = 0; i < 4; i++) { vec2 u = v + (vec2(mod(float(i), 2.), floor(float(i) * .5)) - .5) * px * 2.; float a = smoothstep(focus * 1.3, focus * 2.4, far(u)) + .0005; sum += vec4(min(texture2D(tex, u).rgb, vec3(3.)) * a, a); } gl_FragColor = sum * .25; }`, { ...eye, tex: U(main.texture), focus: U(3) });
+  const loose = pass(WHOLE + see + `uniform sampler2D tex; uniform float focus; void main() { vec4 sum = vec4(0.); for (int i = 0; i < 4; i++) { vec2 u = v + (vec2(mod(float(i), 2.), floor(float(i) * .5)) - .5) * px * 2.; float a = smoothstep(focus * 1.3, focus * 2.4, far(u)) + .0005; sum += vec4(min(whole(tex, u, px), vec3(3.)) * a, a); } gl_FragColor = sum * .25; }`, { ...eye, tex: U(main.texture), focus: U(3) });
   const blur = pass(`uniform sampler2D tex; uniform vec2 px; void main() { vec4 sum = vec4(0.); for (int i = 0; i < 18; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 18.); sum += texture2D(tex, v + vec2(cos(a), sin(a)) * r * px); } gl_FragColor = sum / 18.; }`, { tex: U(null), px: U(new THREE.Vector2()) });
-  const last = pass(see + `uniform sampler2D tex, shade, glow, back; uniform float deepen, shine, soft, focus, rich, dusk, dark, wet, clock; uniform vec3 air; uniform vec3 eyeAt; uniform vec2 lit; uniform vec3 sun, haze, tint, toned; uniform float lift, grain; uniform mat3 turn;
+  const last = pass(WHOLE + see + `uniform sampler2D tex, shade, glow, back; uniform float deepen, shine, soft, focus, rich, dusk, dark, wet, clock; uniform vec3 air; uniform vec3 eyeAt; uniform vec2 lit; uniform vec3 sun, haze, tint, toned; uniform float lift, grain; uniform mat3 turn;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float cloudy(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
 vec3 puddle(vec3 c, vec3 p, vec3 w) {      // wet ground: follow the view as it bounces off the water, and look up what it meets in the picture we already have
@@ -39,7 +40,7 @@ vec3 puddle(vec3 c, vec3 p, vec3 w) {      // wet ground: follow the view as it 
 }
 vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(max(c, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main() {
-  vec3 c = texture2D(tex, v).rgb; float z = far(v);
+  vec3 c = whole(tex, v, px * .5); float z = far(v);
   if (wet > 0.) { vec3 p = at(v), w = eyeAt + turn * p; if (w.y < .07 && w.y > -.6 && abs(w.x) < 70.) c = puddle(c, p, w); }
   c *= mix(vec3(1.), mix(tint, vec3(1.), texture2D(shade, v).r), deepen);
   if (soft > .01) { vec4 b = texture2D(back, v); float a = smoothstep(focus * 1.3, focus * 2.4, z) * soft; c = mix(c, b.rgb / max(b.a, .0005), a); }

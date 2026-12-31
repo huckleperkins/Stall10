@@ -58,7 +58,7 @@ const softLight = (() => { const q = new Uint8Array(128); for (let i = 0; i < 12
 const noGore = { list: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, color: { value: new THREE.Color('#7d0606') } };
 const GRAIN = `float h9(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float no9(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h9(i), h9(i + vec3(1, 0, 0)), f.x), mix(h9(i + vec3(0, 1, 0)), h9(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h9(i + vec3(0, 0, 1)), h9(i + vec3(1, 0, 1)), f.x), mix(h9(i + vec3(0, 1, 1)), h9(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-vec3 bumped(vec3 n, vec3 view, float h) { vec3 px = dFdx(-view), py = dFdy(-view), r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
+vec3 bumped(vec3 n, vec3 view, float h) { vec3 px = dFdx(-view), py = dFdy(-view), r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 b9 = abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); float l9 = dot(b9, b9); return l9 > 1e-24 && l9 < 1e24 ? b9 / sqrt(l9) : n; }
 `;
 const EYES9 = { value: new THREE.Vector4(0, 0, 0, 0) };      // where the eyes sit on a body as it is built: x, y, z and the size of the coloured ring
 const fleshed = m => { m.onBeforeCompile = sh => { sh.uniforms.wind = wind; sh.uniforms.gore = noGore.list; sh.uniforms.goreC = noGore.color; sh.uniforms.eyes9 = EYES9;          // kind: 0 skin, 1 cloth, 2 hair, 3 smooth things like shoes, 4 eyes
