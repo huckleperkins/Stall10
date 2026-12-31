@@ -12,10 +12,10 @@ Open `index.html` through any web server (`python3 -m http.server` in this folde
 | Attack | left click | RT (R2) | sword |
 | Heavy attack | V | RB (R1) | axe |
 | Block or aim | right click | LT | shield or sight |
-| Roll, run | Space, Shift | | arrow button |
-| Abilities | Q, R, 1 to 4 | X, Y and d-pad | upper buttons |
-| Spells and abilities, short rest | B, G | in the pause menu | book button |
-| Potion, use, lock on | F, E, Tab | | flask, hand, sight |
+| Roll, run | Space, Shift | B (○), left stick click | arrow button |
+| Abilities | Q, R, 1 to 4 | X, Y, and LB (L1) with X, Y, B, A | upper buttons |
+| Spells and abilities, short rest | B, G | d-pad up, left | book button |
+| Potion, use, lock on | F, E, Tab | d-pad down, A (✕), right stick click | flask, hand, sight |
 
 The Controls screen in the game shows the keys for whatever you are playing with. Raise a shield just before a blow lands to parry it. Red rings on the ground show where a heavy blow will come down.
 
