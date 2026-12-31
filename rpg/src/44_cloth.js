@@ -41,7 +41,7 @@ function addCape(p, color, lining = null, long = 1, trim = null) {
 }
 /* A robe: from the belt to the shins, in deep pleats */
 function addRobe(p, color, long = .72, trim = null) {
-  const W = p.wide, D = p.deep; p.robed = 1; hang(p, { bone: 0, U: 26, V: 9, loop: true, color, trim: trim || color, band: trim ? .035 : 0, air: .95, keep: .075, weight: 1.05, puff: .014, rest: (u, v) => { const a = -u * 6.283, r = mix1(.192, .235 + .13 * long, v ** .9), pl = 1 + mix1(.01, .11, v) * Math.sin(a * 13 / 2 * 2); return [Math.sin(a) * r * 1.05 * W * pl, .075 - v * long, Math.cos(a) * r * .92 * D * pl]; } });
+  const W = p.wide, D = p.deep; p.robed = 1; p.tuck(); hang(p, { bone: 0, U: 26, V: 9, loop: true, color, trim: trim || color, band: trim ? .035 : 0, air: .95, keep: .075, weight: 1.05, puff: .014, rest: (u, v) => { const a = -u * 6.283, r = mix1(.192, .235 + .13 * long, v ** .9), pl = 1 + mix1(.01, .11, v) * Math.sin(a * 13 / 2 * 2); return [Math.sin(a) * r * 1.05 * W * pl, .075 - v * long, Math.cos(a) * r * .92 * D * pl]; } });
 }
 /* A tabard: a cloth panel before and behind, open at the hips */
 function addPanels(p, color, long = .4, trim = null, wide = 1) {
