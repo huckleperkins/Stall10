@@ -28,7 +28,7 @@ function graded(kind, more = 0) {
   const k = 1.15 ** up, G = Object.create(K); G.hp = Math.round(K.hp * k); G.atk = K.atk + Math.round(up * .55); G.ac = K.ac + Math.round(up * .25); G.dmg = [K.dmg[0], K.dmg[1], Math.max(0, K.dmg[2] + Math.round(up * .8))]; G.xp = Math.round(K.xp * k * (span ? .4 : 1)); grades.set(key, G); return G;
 }
 /* Everybody a place will need is built while it loads and waits here unseen, so nobody's arrival makes the picture stall */
-const extras = new Map(), scrap = p => { p.free?.(); scene.remove(p.root); p.root.traverse(o => { if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); }, make9 = kind => KINDS[kind].make({ i: spawnFoe.n = (spawnFoe.n || 0) + 1 });
+const extras = new Map(), scrap = p => { p.free?.(); scene.remove(p.root); p.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); }, make9 = kind => KINDS[kind].make({ i: spawnFoe.n = (spawnFoe.n || 0) + 1 });
 function callCast(W) { const need = [...W.fights.flatMap(f => game.flags[f.id] ? [] : f.waves.flat().map(q => q[0])), ...(W.camps || []).flatMap(c => game.flags[c.id] ? [] : c.list.map(q => q[0])), ...(W.extra || [])]; for (const kind of need) { const p = make9(kind); p.root.visible = false; p.root.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'alphaMap']) if (m?.[k]) renderer.initTexture(m[k]); }); if (!extras.has(kind)) extras.set(kind, []); extras.get(kind).unshift(p); } }
 const sendHome = () => { for (const L of extras.values()) L.forEach(scrap); extras.clear(); };
 function spawnFoe(kind, x, z, o = {}) {

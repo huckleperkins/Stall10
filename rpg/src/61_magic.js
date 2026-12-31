@@ -80,7 +80,7 @@ function useAble(key) {
   const r = DOES[id](S); if (r === false) return true; if (A.pool && r !== 'paid') spend(A.pool, cost); if (A.cd) { hero.cd[id] = A.cd; } logRoll(`<b>${able(key).name}</b>`); ui.bars(); return true;
 }
 /* Wild shape: the same hero on four legs, with a wolf's hit points in front of their own */
-function swapBody(p) { const o = hero.p; scene.remove(o.root); o.root.traverse(q => { if (q.geometry && !q.geometry.keep) q.geometry.dispose(); }); hero.p = p; hero.F = p.F; hero.string = p.string; p.pos.copy(hero.pos); hero.swing = null; hero.busy = .25; hero.lungeT = 0; swirl(hero.pos, '#8df25a', .8, 60); burst(hero.pos.x, hero.pos.y + .8, hero.pos.z, '#8df25a', 30, 4); sound.play('growl'); drawPerson(p, hero.pos, hero.vel, hero.yaw, 0, 0, 0, null); }
+function swapBody(p) { const o = hero.p; scrap(o); hero.p = p; hero.F = p.F; hero.string = p.string; p.pos.copy(hero.pos); hero.swing = null; hero.busy = .25; hero.lungeT = 0; swirl(hero.pos, '#8df25a', .8, 60); burst(hero.pos.x, hero.pos.y + .8, hero.pos.z, '#8df25a', 30, 4); sound.play('growl'); drawPerson(p, hero.pos, hero.vel, hero.yaw, 0, 0, 0, null); }
 function shape() { breakConc(); const p = makeBeast('wolf'), big = H0.level > 7; if (big) p.root.scale.setScalar(1.2); Object.assign(p.F, { guard: 0, guarding: false, aim: 0, aiming: false, roll: 0, rollLen: .5, pitch: 0, stance: 'beast' }); swapBody(p); hero.tall = 1.1; hero.beastMax = hero.beastHp = BOOK(big ? 37 : H0.level > 3 ? 19 : 11); addFx('wild', 90, 0, true); }
 function unshape() { delete hero.fx.wild; hero.beastHp = 0; if (!hero.p?.beast) return; const y = hero.yaw, p = makeHero(H0, { x: hero.pos.x, z: hero.pos.z, yaw: y }); hero.tall = 1.8 * raceOf(H0).size; swapBody(p); ui.bars(); }
 
