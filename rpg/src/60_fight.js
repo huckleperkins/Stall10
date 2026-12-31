@@ -160,7 +160,7 @@ function moveFoes(step, t) {
     if (f.dead) { f.goneIn -= dt; if (f.goneIn < 1.5) { p.root.position.y -= dt * .4; f.pos.y -= dt * .4; } else if (!f.gone1) lieDown(f, dt); if (f.goneIn <= 0) removeFoe(f); continue; }
     else if (f.calm || game.mode === 'talk' || f.rise > 0) { if (!f.calm || D < 6) f.yaw += clampN(angDiff(to, f.yaw), -3 * dt, 3 * dt); }
     else if (hero.dead) { v = 0; }
-    else if (f.on.held > 0 || f.on.nap > 0) { F.stun = Math.max(F.stun, .12); if (Math.random() < .12) sparks.add(f.pos.x + (Math.random() - .5) * .7, f.pos.y + Math.random() * f.tall, f.pos.z + (Math.random() - .5) * .7, 0, .5, 0, f.on.tint || '#ffe07a', .1, .6, 0); }
+    else if (f.on.held > 0 || f.on.nap > 0) { F.stun = Math.max(F.stun, .12); bands(f, f.on.tint || '#ffe07a', t); }
     else if (F.stun > 0) { if (!F.held && Math.random() < .2) sparks.add(f.pos.x + (Math.random() - .5) * .5, f.pos.y + f.tall + .1, f.pos.z + (Math.random() - .5) * .5, 0, .4, 0, '#ffe14a', .1, .4, 0); }
     else if (f.on.fear > 0) { f.state = 'chase'; f.F.clip = null; v = K.speed * 1.05; go = to + Math.PI + .5 * f.side; f.yaw += clampN(angDiff(go, f.yaw), -8 * dt, 8 * dt); }
     else if (f.state === 'swing') { f.act.t += dt * slow; const A = f.act; if (A.t < A.wind * .72) f.yaw += clampN(angDiff(to, f.yaw), -(K.boss ? 2.6 : 3.4) * dt, (K.boss ? 2.6 : 3.4) * dt); A.each?.(dt, A); if (!A.hit && A.t >= A.wind) { A.land(); A.hit = true; } if (A.t >= A.wind + A.rec) { f.state = 'chase'; f.cool = (K.boss ? .25 : .55) + Math.random() * (K.boss ? .45 : .8); f.leapV = 0; } if (f.leapV && A.t > A.wind * .8 && A.t < A.wind + .12) { v = f.leapV; go = f.yaw; F.leap = Math.sin(clampN((A.t - A.wind * .8) / (A.wind * .2 + .12), 0, 1) * Math.PI); } else if (F.leap) F.leap = 0; }
