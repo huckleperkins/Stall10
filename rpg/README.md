@@ -9,10 +9,11 @@ Open `index.html` through any web server (`python3 -m http.server` in this folde
 | | Keyboard and mouse | Gamepad | Touch |
 |---|---|---|---|
 | Walk, look | WASD, mouse | sticks | left thumb, drag on the right |
-| Attack | left click | RT | sword |
+| Attack | left click | RT (R2) | sword |
+| Heavy attack | V | RB (R1) | axe |
 | Block or aim | right click | LT | shield or sight |
 | Roll, run | Space, Shift | | arrow button |
-| Abilities | Q, R, 1 to 4 | bumpers and d-pad | upper buttons |
+| Abilities | Q, R, 1 to 4 | X, Y and d-pad | upper buttons |
 | Spells and abilities, short rest | B, G | in the pause menu | book button |
 | Potion, use, lock on | F, E, Tab | | flask, hand, sight |
 
