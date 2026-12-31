@@ -2,7 +2,7 @@
 const game = { mode: 'title', flags: {}, chapter: -1, fight: null, time: 0, looked: 0 }, cam = { yaw: 0, pitch: .12, dist: 3.1, side: 1, shake: 0, lock: null, talk: null, at: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55 };
 const saveGame = () => store.set('save', { ...H0, flags: game.flags, chapter: game.chapter, hp: Math.round(hero.hp), time: Math.round(game.time) });
 const screenOpen = () => !!document.querySelector('.screen:not([hidden])');
-function openScreen(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; if (id) { if (document.pointerLockElement) document.exitPointerLock(); input.held.clear(); input.hit.clear(); fillScreen(id); setTimeout(() => $(id).querySelector('[autofocus],button')?.focus({ preventScroll: true }), 30); } document.body.classList.toggle('menu', !!id); }
+function openScreen(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; if (id) { if (document.pointerLockElement) document.exitPointerLock(); input.held.clear(); input.hit.clear(); nav.box = null; nav.key = ''; fillScreen(id); setTimeout(() => $(id).querySelector('[autofocus],.opt input,button:not([hidden])')?.focus({ preventScroll: true }), 30); } document.body.classList.toggle('menu', !!id); }
 const closeScreens = () => { openScreen(null); if (game.mode === 'pause') game.mode = 'play'; input.hit.clear(); grabMouse(); };
 function openPause() { if (game.mode !== 'play') return; game.mode = 'pause'; openScreen('pause'); }
 let toastT = 0; function toast(text) { const e = $('toast'); e.textContent = text; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3400); }

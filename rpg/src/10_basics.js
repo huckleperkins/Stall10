@@ -38,11 +38,47 @@ function pollPad(dt) {
   let pad = null; try { pad = [...navigator.getGamepads()].find(p => p && p.connected); } catch {}
   if (!pad) return; namePad(pad.id || ''); const dead = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
   const down = i => !!pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > .4), shift = down(4) && game.mode === 'play'; if (shift) setDevice('pad'); document.body.classList.toggle('shift', shift);
-  for (const i in PADMAP) { const on = down(i); if (on && !padWas[i]) { setDevice('pad'); const a = padWas[i] = shift && SHIFT[i] || PADMAP[i]; const menu = screenOpen() || !$('talk').hidden; if (!menu || +i === 8 || +i === 9) press(a); if (menu) padMenu(+i); } if (!on && padWas[i]) { release(padWas[i]); padWas[i] = ''; } }
+  const menu = screenOpen() || !$('talk').hidden;
+  for (const i in PADMAP) { const on = down(i); if (on && !padWas[i]) { setDevice('pad'); const a = padWas[i] = shift && SHIFT[i] || PADMAP[i]; if (!menu || +i === 8 || +i === 9) press(a); if (menu) padMenu(+i); } if (!on && padWas[i]) { release(padWas[i]); padWas[i] = ''; } }
   const x = dead(pad.axes[0] || 0), y = dead(pad.axes[1] || 0), rx = dead(pad.axes[2] || 0), ry = dead(pad.axes[3] || 0);
-  if (x || y || rx || ry) setDevice('pad'); if (input.device === 'pad') { input.tx = x; input.ty = -y; if (cam.lock) { if (Math.abs(rx) > .6 && !input.flicked) { input.flick = Math.sign(rx); input.flicked = true; } } else { input.lookX += rx * Math.abs(rx) * 3.4 * dt; input.lookY += ry * Math.abs(ry) * 2.3 * dt; } if (Math.abs(rx) < .3) input.flicked = false; }
+  if (x || y || rx || ry) setDevice('pad'); padSteer(menu, dt, down, x, y, ry); if (input.device === 'pad') { input.tx = x; input.ty = -y; if (cam.lock) { if (Math.abs(rx) > .6 && !input.flicked) { input.flick = Math.sign(rx); input.flicked = true; } } else { input.lookX += rx * Math.abs(rx) * 3.4 * dt; input.lookY += ry * Math.abs(ry) * 2.3 * dt; } if (Math.abs(rx) < .3) input.flicked = false; }
 }
-function padMenu(i) { const list = [...document.querySelectorAll('.screen:not([hidden]) button:not(:disabled), #talk:not([hidden]) button, .screen:not([hidden]) .opt :is(input, select)')].filter(b => b.offsetParent), at = list.indexOf(document.activeElement), e = list[at], way = i === 15 ? 1 : -1; if ((i === 14 || i === 15) && e?.closest('.opt')) { if (e.type === 'range') e.value = +e.value + way * (e.max - e.min) / 10; else if (e.options) e.selectedIndex = clampN(e.selectedIndex + way, 0, e.options.length - 1); else return; e.dispatchEvent(new Event('input', { bubbles: true })); } else if (i === 12) list[(at - 1 + list.length) % list.length]?.focus(); else if (i === 13) list[(at + 1) % list.length]?.focus(); else if (i === 0) { input.hit.clear(); (list[at] || list[0])?.click(); } }
+/* Menus on the controller. The left stick and the d-pad both move the highlight, to whatever is actually up, down, left or right of it on the screen.
+   Hold to keep going. Left and right change a slider or a list, cross picks, circle goes back, and the right stick scrolls */
+const nav = { dir: '', t: 0, ready: false, box: null, key: '' }, NAVBOX = '.scroll,#c-page,#t-choices', DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const navList = () => [...document.querySelectorAll('.screen:not([hidden]) button:not(:disabled), #talk:not([hidden]) button:not(:disabled), .screen:not([hidden]) .opt :is(input, select)')].filter(b => b.offsetParent);
+const navRect = e => { const b = (e.closest('.opt') || e).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }, navKey = e => e.id || Object.entries(e.dataset).map(q => q.join('=')).join();
+/* What is highlighted. If the page was just redrawn, the same button again, or failing that the one nearest to where it was */
+function navAt(list) {
+  let e = document.activeElement; if (list.includes(e)) return e; e = nav.key && list.find(q => navKey(q) === nav.key); if (e || !nav.box) return e || null;
+  let best = null, s = 260; for (const q of list) { const b = navRect(q), v = Math.hypot((b.l + b.r - nav.box.l - nav.box.r) / 2, (b.t + b.b - nav.box.t - nav.box.b) / 2); if (v < s) { s = v; best = q; } } return best;
+}
+function navGo(e) { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); nav.box = navRect(e); nav.key = navKey(e); }
+/* The closest thing in a direction. Things straight ahead win over things off to one side */
+function navFind(list, e, dir) {
+  const [dx, dy] = DIRS[dir], c = navRect(e), home = e.closest(NAVBOX), flat = dx !== 0, way = dx + dy, near9 = [], all = [];
+  for (const q of list) { if (q === e) continue; const b = navRect(q), box = q.closest(NAVBOX); if (box && box !== home) { const v = box.getBoundingClientRect(), m = (b.t + b.b) / 2; if (m < v.top || m > v.bottom) continue; }
+    const [a0, a1, b0, b1, p0, p1, q0, q1] = flat ? [c.l, c.r, b.l, b.r, c.t, c.b, b.t, b.b] : [c.t, c.b, b.t, b.b, c.l, c.r, b.l, b.r], ahead = way > 0 ? b0 - a1 : a0 - b1, side = Math.max(0, q0 - p1, p0 - q1), off = Math.abs(q0 + q1 - p0 - p1) / 2, level = side === 0 && Math.min(p1, q1) - Math.max(p0, q0) > 2;
+    if (!flat) all.push([q, (way > 0 ? b0 : -b1) + (level ? 0 : 40 + .3 * side) + off * .05]); if (ahead < -Math.min(a1 - a0, b1 - b0) * .5 || way * (b0 + b1 - a0 - a1) <= 2) continue; if (flat && !level && side > ahead) continue;
+    near9.push([q, Math.max(0, ahead) + (level ? 0 : 40 + (flat ? 3 : .3) * side) + off * .05, box === home]); }
+  const pick = l => l.reduce((m, q) => !m || q[1] < m[1] ? q : m, null)?.[0], own = home ? near9.filter(q => q[2]) : []; return pick(own.length ? own : near9) || pick(all);      // off the end of a column, round to the other end
+}
+function navMove(dir) {
+  const list = navList(); if (!list.length) return; const e = navAt(list); if (!e) return navGo(list[0]); if (e !== document.activeElement) navGo(e); const way = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
+  if (way && e.closest('.opt') && (e.type === 'range' || e.options)) { navSet(e, way); return; } const to = navFind(list, e, dir); if (!to) return; const box = to.closest(NAVBOX); navGo(to); sound.play('tick'); if (box && list.find(q => q.closest(NAVBOX) === box) === to) box.scrollTop = 0;
+}
+function navSet(e, way, wrap) { if (e.type === 'range') e.value = +e.value + way * (e.max - e.min) / 10; else { const n = e.options.length, v = e.selectedIndex + way; e.selectedIndex = wrap ? (v + n) % n : clampN(v, 0, n - 1); } e.dispatchEvent(new Event('input', { bubbles: true })); }
+function padSteer(menu, dt, down, x, y, ry) {
+  if (!menu) { nav.ready = false; nav.dir = ''; nav.box = null; nav.key = ''; return; }
+  let dir = down(12) ? 'up' : down(13) ? 'down' : down(14) ? 'left' : down(15) ? 'right' : ''; const on = nav.dir ? .3 : .5; if (!dir && Math.max(Math.abs(x), Math.abs(y)) > on) { const was = nav.dir && DIRS[nav.dir][0] !== 0, flat = Math.abs(x) * (was ? 1.35 : 1) > Math.abs(y) * (nav.dir && !was ? 1.35 : 1); dir = flat ? x > 0 ? 'right' : 'left' : y > 0 ? 'down' : 'up'; }
+  if (!dir) { nav.ready = true; nav.dir = ''; } else if (nav.ready) { if (dir !== nav.dir) { nav.dir = dir; nav.t = .4; navMove(dir); } else if ((nav.t -= dt) <= 0) { nav.t = .12; navMove(dir); } }      // a stick already pushed over when the menu opened has to come back to the middle first
+  if (ry) { const box = [...document.querySelectorAll('.screen:not([hidden]), .screen:not([hidden]) :is(.panel,.scroll,#c-page,.sheet), #talk:not([hidden]) #t-choices')].filter(b => b.scrollHeight > b.clientHeight + 4 && getComputedStyle(b).overflowY !== 'visible').at(-1); if (box) box.scrollTop += ry * 900 * dt; }
+}
+function padMenu(i) {
+  if (i === 1) { const b = ['back', 'backmenu', 'resume'].map(k => document.querySelector(`.screen:not([hidden]) [data-do=${k}]`)).find(Boolean) || document.querySelector('#prep:not([hidden]) #pr-go'); if (b) { input.hit.clear(); b.click(); } return; }
+  if (i !== 0) return; input.hit.clear(); const list = navList(), e = navAt(list) || list[0]; if (!e) return; navGo(e); if (e.options) return navSet(e, 1, true); if (e.type === 'range') return; e.click();
+  setTimeout(() => { if (!screenOpen()) return; const l = navList(); if (!l.includes(document.activeElement)) navGo(navAt(l)); }, 40);
+}
 function readMove() { const h = input.held, x = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0), y = (h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0); input.mx = clampN(x + input.tx, -1, 1); input.my = clampN(y + input.ty, -1, 1); const l = Math.hypot(input.mx, input.my); if (l > 1) { input.mx /= l; input.my /= l; } }
 
 /* Touch: left thumb moves, right thumb looks, buttons on the right */
