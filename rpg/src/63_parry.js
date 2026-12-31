@@ -1,13 +1,15 @@
 /* ---------- 9e. Their roll, your parry, your answer ----------
    Every enemy carries a list of d20 rolls made when it appears, and takes the next one each time it attacks. The roll is made as the swing begins, so
-   you can see what is coming: how it stands against your armour class sets how long the moment to parry lasts. A parry stops time and opens the enemy
+   you can see what is coming. Raising your blade as the blow comes in is a plain block, which is forgiving. Raising it in the last instant is a parry, and how
+   the roll stands against your armour class sets how small that instant is. A parry stops time and opens the enemy
    to a counter, and which counter depends on how you parried, which button you answer with and what you are holding. */
 const nextRoll = f => { if (!f.list?.length) f.list = Array.from({ length: 20 }, () => d(20)); return f.list.pop(); };
 const theirBox = $('theirs'), theirs = [], omens = $('omens');
 /* How far their total is over your armour class. A 20 cannot be stopped, a 1 cannot land */
 const gapOf = r => r.raw === 20 ? 99 : r.raw === 1 ? -9 : r.raw + r.bonus - sheet().ac;
-const PARRY = [.45, .22, .17, .13, .1, .07], windowOf = gap => gap > 4 ? 0 : PARRY[gap < 0 ? 0 : gap + 1] * [1.3, 1, .8][prefs.hard];
-const gradeOf = gap => gap === 99 ? ['Cannot be stopped', 'doom'] : gap > 4 ? ['Too strong to parry', 'doom'] : gap < 0 ? ['Easy parry', 'easy'] : !gap ? ['Even parry', 'even'] : gap === 4 ? ['Desperate parry', 'dire'] : [`Hard parry, ${gap} over`, 'hard'];
+const PARRY = [.3, .17, .125, .09, .06], BLOCKS = [.6, .5, .46, .42, .38, .34], step9 = gap => gap < 0 ? 0 : gap + 1, ease9 = () => [1.3, 1, .8][prefs.hard];
+const windowOf = gap => (PARRY[step9(gap)] || 0) * ease9(), blockOf = gap => gap === 99 ? 0 : (BLOCKS[step9(gap)] || .3) * ease9();
+const gradeOf = gap => gap === 99 ? ['Cannot be stopped', 'doom'] : gap > 3 ? ['Block only', 'dire'] : gap < 0 ? ['Easy parry', 'easy'] : !gap ? ['Even parry', 'even'] : gap === 3 ? ['Desperate parry', 'hard'] : [`Hard parry, ${gap} over`, 'hard'];
 function foeRoll(f, sent) {
   const S = sheet(), K = f.K || f, good = on('reckless'), bad = unseen() || on('blur') || on('patient') || f.on?.hexed > 0 || f.on?.root > 0 || f.kind === 'wolf' && S.has('druidic'), edge = (good ? 1 : 0) - (bad ? 1 : 0), cut = f.on?.cut > 0 ? d(H0.level > 4 ? 8 : 6) : 0; if (f.on) f.on.hexed = 0;
   const raw = d20(edge, () => nextRoll(f)), r = { f, raw, edge, other: d20.other, bonus: (K.atk || 5) - cut, live: true, sent, t: 0, flip: 0, name: K.name || 'Trap' };
@@ -30,10 +32,15 @@ function moveTheirs(h, dt) {
 /* ---- The parry ---- */
 const SLOW = .42, bladeA = new THREE.Vector3(), bladeB = new THREE.Vector3(), PT = [.2, .06]; let slowmo = 0, slipping = false;
 const slowed = () => slowmo <= 0 ? 1 : slowmo > .14 ? slipping ? .09 : .045 : lerpN(1, .045, slowmo / .14), heroPace = () => slowmo > 0 && slipping ? .62 : slowed();
-function askParry(g, dt, S) {                                  // one try per press. A second press too soon does not count, so hammering the button never works
-  const F = hero.F; if (g && !hero.wasG) { const fresh = (hero.sinceG ?? 9) >= .5; hero.guardT = fresh ? 0 : 9; hero.sinceG = 0; if (fresh && hero.swing?.feint) { hero.swing = null; F.clip = null; hero.busy = 0; for (const r of rolled.filter(q => q.live)) { r.e.remove(); rolled.splice(rolled.indexOf(r), 1); } } }
-  F.aiming = !S.melee && !S.wild && g; F.guarding = !S.wild && !hero.swing && hero.guardT < .3; hero.guardT = (hero.guardT ?? 9) + dt; hero.wasG = g; hero.sinceG = (hero.sinceG ?? 9) + dt;
+function askParry(g, dt, S) {                                  // one try per press. A second press too soon does nothing, so hammering the button never works
+  const F = hero.F; if (g && !hero.wasG) { const fresh = (hero.sinceG ?? 9) >= .5; if (fresh) hero.guardT = 0; hero.sinceG = 0; if (fresh && hero.swing?.feint) { hero.swing = null; F.clip = null; hero.busy = 0; for (const r of rolled.filter(q => q.live)) { r.e.remove(); rolled.splice(rolled.indexOf(r), 1); } } }
+  F.aiming = !S.melee && !S.wild && g; F.guarding = !S.wild && !hero.swing && hero.guardT < .5; hero.guardT = (hero.guardT ?? 9) + dt; hero.wasG = g; hero.sinceG = (hero.sinceG ?? 9) + dt;
 }
+/* A plain block: the blow stops on your blade and that is all. No slow motion, no opening */
+const blockedIt = gap => hero.guardT <= blockOf(gap) && hero.F.stun <= 0;
+function plainBlock() { hero.guardT = 9; hero.safe = Math.max(hero.safe || 0, .2); floatText(hero.pos, hero.tall + .1, 'Blocked', 'miss'); sound.play('block'); logRoll('<b>Blocked</b>', 'miss'); }
+/* Their roll was too low and you did nothing: it skids off your armour, or it goes past you */
+function shrugOff(S) { const plate = S.coatKind > 1 || S.shield, off = !S.wild && Math.random() < (plate ? .7 : S.coatKind ? .3 : 0); hero.safe = .2; if (off) { sound.play('glance'); hero.F.flinch = Math.max(hero.F.flinch || 0, .35); } else { hero.F.evade = Math.max(hero.F.evade || 0, .7); hero.F.side = Math.random() < .5 ? 1 : -1; } floatText(hero.pos, hero.tall + .1, off ? 'Glances off' : 'Miss', 'miss'); return off ? 'Glances off' : 'Missed'; }
 const parried = gap => hero.guardT <= windowOf(gap) && hero.F.stun <= 0;
 function parry(f, shot, big) {
   const F = hero.F, S = sheet(), foe = f.F && !f.dead, away = f.pos ? Math.atan2(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z) : hero.yaw, slip = S.wild || Math.random() < (big || f.K?.heavy ? .55 : ['rogue', 'monk'].includes(H0.cls) ? .55 : .35);
