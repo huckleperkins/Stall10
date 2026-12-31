@@ -14,12 +14,29 @@ const on = id => (hero.fx[id]?.t || 0) > 0, once = (id, gap = ROUND) => { if ((h
 const unseen = () => on('hidden') || on('invisible') || on('greaterinvis');
 const bonusDice = () => (on('bless') ? d(4) : 0) + (on('inspire') ? d(H0.level > 4 ? 8 : 6) : 0);
 
+/* Somebody who has not seen you yet. In the open they stroll about their camp, and see less behind their backs, so you can come up on them */
+function idle(f, D, to, lost, dt) {
+  if (!f.home) { if (D < 11) f.state = 'chase'; return [0, to]; }
+  const off = Math.abs(angDiff(to, f.yaw)), nose = (off < 1.1 ? 16 : off < 2 ? 9 : 5) * (lost ? .25 : 1) * (H0.wonders?.includes('cloak') ? .65 : 1); if (f.homing) { const h = Math.hypot(f.home[0] - f.pos.x, f.home[1] - f.pos.z); if (h < 2) { f.homing = false; f.hp = f.max; } else { const go = Math.atan2(f.home[0] - f.pos.x, f.home[1] - f.pos.z); f.yaw += clampN(angDiff(go, f.yaw), -5 * dt, 5 * dt); return [f.K.speed * .9, go]; } }
+  else if (D < nose) { f.state = 'chase'; if (!f.K.boss && Math.random() < .6) sound.play('growl', .3); return [0, to]; }
+  if ((f.pause = (f.pause ?? Math.random() * 6) - dt) > 0 || f.K.boss) return [0, f.yaw]; if (!f.goal) { const a = Math.random() * 6.283, r = 1 + Math.random() * 3.5; f.goal = [f.home[0] + Math.sin(a) * r, f.home[1] + Math.cos(a) * r]; f.stroll = 6; } const dx = f.goal[0] - f.pos.x, dz = f.goal[1] - f.pos.z, go = Math.atan2(dx, dz); if (Math.hypot(dx, dz) < .5 || (f.stroll -= dt) < 0) { f.goal = null; f.pause = 2 + Math.random() * 7; return [0, f.yaw]; } f.yaw += clampN(angDiff(go, f.yaw), -2.4 * dt, 2.4 * dt); return [f.K.speed * .27, f.yaw];
+}
+/* Monsters keep pace with a hero who has outgrown a place, within reason */
+const NATIVE = { goblin: 1, archer: 1, wolf: 2, spider: 3, boss_goblin: 3, ogre: 4, draugr: 6, wight: 6, captain: 8, mimic: 6, king: 9 }, grades = new Map();
+function graded(kind, more = 0) {
+  const K = KINDS[kind], n = NATIVE[kind]; if (!n || !H0) return K; const span = CHAPTERS[game.chapter]?.span, up = clampN(span ? clampN(H0.level, ...span) - n + more : Math.min(3, Math.max(0, H0.level - ([2, 5, 8, 9][game.chapter] ?? 9))), -2, 8); if (!up && !span) return K; const key = kind + up + !!span; if (grades.has(key)) return grades.get(key);
+  const k = 1.15 ** up, G = Object.create(K); G.hp = Math.round(K.hp * k); G.atk = K.atk + Math.round(up * .55); G.ac = K.ac + Math.round(up * .25); G.dmg = [K.dmg[0], K.dmg[1], Math.max(0, K.dmg[2] + Math.round(up * .8))]; G.xp = Math.round(K.xp * k * (span ? .4 : 1)); grades.set(key, G); return G;
+}
+/* Everybody a place will need is built while it loads and waits here unseen, so nobody's arrival makes the picture stall */
+const extras = new Map(), scrap = p => { p.free?.(); scene.remove(p.root); p.root.traverse(o => { if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); }, make9 = kind => KINDS[kind].make({ i: spawnFoe.n = (spawnFoe.n || 0) + 1 });
+function callCast(W) { const need = [...W.fights.flatMap(f => game.flags[f.id] ? [] : f.waves.flat().map(q => q[0])), ...(W.camps || []).flatMap(c => game.flags[c.id] ? [] : c.list.map(q => q[0])), ...(W.extra || [])]; for (const kind of need) { const p = make9(kind); p.root.visible = false; p.root.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'alphaMap']) if (m?.[k]) renderer.initTexture(m[k]); }); if (!extras.has(kind)) extras.set(kind, []); extras.get(kind).unshift(p); } }
+const sendHome = () => { for (const L of extras.values()) L.forEach(scrap); extras.clear(); };
 function spawnFoe(kind, x, z, o = {}) {
-  const K = KINDS[kind], p = K.make({ i: spawnFoe.n = (spawnFoe.n || 0) + 1 }), f = { kind, K, N: NATURE[kind] || {}, p, F: p.F, pos: new THREE.Vector3(x, world.H(x, z), z), vel: new THREE.Vector3(), push: new THREE.Vector3(), yaw: o.yaw ?? Math.PI, hp: K.hp, max: K.hp, tall: K.tall, dead: false, state: 'wait', t: Math.random() * .6, cool: .5 + Math.random(), side: Math.random() < .5 ? 1 : -1, chill: 0, calm: !!o.calm, rise: o.rise ? 1 : 0, phase: 0, on: {}, legend: K.boss === 2 ? 3 : K.boss ? 1 : 0 };
+  const K = graded(kind, o.up), p = extras.get(kind)?.pop() || make9(kind), f = { kind, K, N: NATURE[kind] || {}, p, F: p.F, pos: new THREE.Vector3(x, world.H(x, z), z), vel: new THREE.Vector3(), push: new THREE.Vector3(), yaw: o.yaw ?? Math.PI, hp: K.hp, max: K.hp, tall: K.tall, dead: false, state: 'wait', t: Math.random() * .6, cool: .5 + Math.random(), side: Math.random() < .5 ? 1 : -1, chill: 0, calm: !!o.calm, rise: o.rise ? 1 : 0, phase: 0, on: {}, legend: K.boss === 2 ? 3 : K.boss ? 1 : 0 };
   p.pos.copy(f.pos); p.root.position.copy(f.pos); p.root.rotation.y = f.yaw; p.root.visible = !o.hidden; if (o.rise) { sound.play('growl'); burst(x, f.pos.y + .3, z, '#4dffb8', 14, 2); dust(x, f.pos.y, z, 10, 2); } foes.push(f); return f;
 }
 const alive = () => foes.filter(f => !f.dead && !f.calm);
-function removeFoe(f) { dropLitter(f.p); f.p.free?.(); scene.remove(f.p.root); f.p.root.traverse(o => { if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); const i = foes.indexOf(f); if (i >= 0) foes.splice(i, 1); }
+function removeFoe(f, whole = false) { dropLitter(f.p); if (whole && !f.dead && f.hp === f.max && !f.p.gore) { f.p.root.visible = false; if (!extras.has(f.kind)) extras.set(f.kind, []); extras.get(f.kind).unshift(f.p); } else scrap(f.p); const i = foes.indexOf(f); if (i >= 0) foes.splice(i, 1); }
 
 /* ---- The hero strikes ---- */
 const helpless = f => (f.on.held || 0) > 0 || (f.on.nap || 0) > 0 || f.F.stun > 0;
@@ -164,15 +181,16 @@ function moveFoes(step, t) {
     else if (F.stun > 0) { if (!F.held && Math.random() < .2) sparks.add(f.pos.x + (Math.random() - .5) * .5, f.pos.y + f.tall + .1, f.pos.z + (Math.random() - .5) * .5, 0, .4, 0, '#ffe14a', .1, .4, 0); }
     else if (f.on.fear > 0) { f.state = 'chase'; f.F.clip = null; v = K.speed * 1.05; go = to + Math.PI + .5 * f.side; f.yaw += clampN(angDiff(go, f.yaw), -8 * dt, 8 * dt); }
     else if (f.state === 'swing') { f.act.t += dt * slow; const A = f.act; if (A.t < A.wind * .72) f.yaw += clampN(angDiff(to, f.yaw), -(K.boss ? 2.6 : 3.4) * dt, (K.boss ? 2.6 : 3.4) * dt); A.each?.(dt, A); if (!A.hit && A.t >= A.wind) { A.land(); A.hit = true; } if (A.t >= A.wind + A.rec) { f.state = 'chase'; f.cool = (K.boss ? .25 : .55) + Math.random() * (K.boss ? .45 : .8); f.leapV = 0; } if (f.leapV && A.t > A.wind * .8 && A.t < A.wind + .12) { v = f.leapV; go = f.yaw; F.leap = Math.sin(clampN((A.t - A.wind * .8) / (A.wind * .2 + .12), 0, 1) * Math.PI); } else if (F.leap) F.leap = 0; }
-    else if (f.state === 'wait') { if (D < 11) f.state = 'chase'; }
+    else if (f.state === 'wait') [v, go] = idle(f, D, to, lost, dt);
     else { f.yaw += clampN(angDiff(to, f.yaw), -6 * dt, 6 * dt); const reach = K.reach + .35, clear = !K.ranged || lineClear(f.pos, hero.pos);
       if (lost && D > 1.6) { v = K.speed * .4; go = f.yaw + f.side * .02; if (Math.random() < dt) f.side *= -1; }
       else if (K.brain && f.cool <= 0 && K.brain(f, D)) { /* a boss picks its own moves */ }
       else if (K.ranged) { if (D < 5.5) { v = K.speed * .8; go = to + Math.PI; } else if (D > K.reach || !clear) v = K.speed; else { v = K.speed * .3; go = to + f.side * 1.57; if (Math.random() < dt * .3) f.side *= -1; } if (f.cool <= 0 && D < K.reach + 2 && clear) startSwing(f); }
-      else if (f.cool <= 0 && (D < reach || K.leap && D < K.leap && D > reach) && (K.boss || inSwing() < (game.chapter > 1 ? 3 : 2))) startSwing(f, D);
+      else if (f.cool <= 0 && (D < reach || K.leap && D < K.leap && D > reach) && (K.boss || inSwing() < (H0.level > 4 ? 3 : 2))) startSwing(f, D);
       else if (D > (f.cool > 0 && !K.boss ? 3.1 : reach * .78)) v = K.speed * (D > 6 ? (K.boss ? 1.5 : 1.12) : 1); else { v = K.speed * .33; go = to + f.side * 1.6; if (Math.random() < dt * .5) f.side *= -1; } }
     if (K.heavy && F.clip) v *= .4; if (f.on.root > 0) { v = 0; f.leapV = 0; } v *= slow; f.sp = easeTo(f.sp || 0, v, 9, dt); f.vel.set(Math.sin(go) * f.sp, 0, Math.cos(go) * f.sp); if (!f.dead && !f.calm) { f.pos.x += (f.vel.x + f.push.x) * dt; f.pos.z += (f.vel.z + f.push.z) * dt; for (const o of foes) if (o !== f && !o.dead) { const dx = f.pos.x - o.pos.x, dz = f.pos.z - o.pos.z, q = Math.hypot(dx, dz) || .01, m = f.K.r + o.K.r + .15; if (q < m) { f.pos.x += dx / q * (m - q) * .5; f.pos.z += dz / q * (m - q) * .5; } } keepIn(f.pos, K.r); f.pos.y = world.H(f.pos.x, f.pos.z); }
     if (K.undead && !f.dead && Math.random() < .12) sparks.add(f.pos.x + (Math.random() - .5) * .5, f.pos.y + f.tall * .8, f.pos.z + (Math.random() - .5) * .5, 0, .6, 0, '#5dffd0', .06, .8, -.3);
+    if (f.state === 'wait' && D > 24 && !f.on.held) { /* far off and idle: hardly worth moving */ f.owe = (f.owe || 0) + dt; if (!p.root.visible && f.drawn9 || f.owe < (D > 45 ? .16 : .06)) { p.root.position.copy(f.pos); continue; } f.drawn9 = 1; drawPerson(p, f.pos, f.vel, f.yaw, f.sp, Math.min(.1, f.owe), t, null); f.owe = 0; continue; }
     if (p.string) p.string(F.name === 'draw' && F.clip && F.t < F.wind ? Math.min(1, F.t / F.wind * 1.4) : 0); const y = f.pos.y; if (f.rise > 0) f.pos.y -= f.rise * 1.9; const shove = Math.hypot(f.push.x, f.push.z); if (shove > .7 && p.armsOf && !f.dead) { dV[1].copy(f.vel).addScaledVector(f.push, .8); drawPerson(p, f.pos, dV[1], f.yaw, Math.min(3.4, dV[1].length()), dt * slow, t, hero.pos); } else drawPerson(p, f.pos, f.vel, f.yaw, f.sp, dt * slow, t, f.dead ? null : hero.pos); f.pos.y = y; }      // a shove makes them step, not slide
 }
 const lineClear = (a, b) => { for (let i = 1; i < 8; i++) if (world.sdf(lerpN(a.x, b.x, i / 8), lerpN(a.z, b.z, i / 8)) > .3) return false; return true; };

@@ -1,6 +1,6 @@
 # Hollowcrown
 
-A third-person, over-the-shoulder fantasy RPG that runs in the browser. One road, four chapters: the village of Brackenford, Thornwood, the Sunken Barrow and the Hollow Throne. It is separate from Stall 10, but borrows its drawing code: the people, the toon light, the ink lines, the sky, the trees and the grass.
+A third-person, over-the-shoulder fantasy RPG that runs in the browser. A story in four chapters (the village of Brackenford, Thornwood, the Sunken Barrow and the Hollow Throne) and four open lands to roam between them: Brackenford Vale, the Thornwood Deeps, Greywater Fen and the Frostfells. The map (M, or L1 with d-pad up) takes you between any places you have opened. It began from Stall 10's drawing code.
 
 Open `index.html` through any web server (`python3 -m http.server` in this folder will do).
 
@@ -15,6 +15,7 @@ Open `index.html` through any web server (`python3 -m http.server` in this folde
 | Roll, run | Space, Shift | B (○), left stick click | arrow button |
 | Abilities | Q, R, 1 to 4 | X, Y, and LB (L1) with X, Y, B, A | upper buttons |
 | Spells and abilities, short rest | B, G | d-pad up, left | book button |
+| Map | M | LB (L1) with d-pad up | pause menu |
 | Potion, use, lock on | F, E, Tab | d-pad down, A (✕), right stick click | flask, hand, sight |
 
 In menus, the left stick or the d-pad moves the highlight in any direction, cross (A) picks, circle (B) goes back and the right stick scrolls. The Controls screen in the game shows the keys for whatever you are playing with. Enemies roll a d20 plus their bonus against your armour class as each swing starts, and the number shows over their head. Tap the parry button as the blow comes in for a plain block, which has a generous window. Tap it at the last instant to parry: a roll that would miss gives you plenty of time, a tie less, and each point over your armour class less again, up to 3 over. At 4 or more over you can only block, and a 20 always hits. If the roll misses and you do nothing, it glances off your armour or goes wide. Mashing does not work. Rolling has a 3 second cooldown. A parry slows time, as a clash of blades or a slip to the side, and then attack, heavy attack, or pulling back and attacking each give a different counter. If one of those counters would kill, it happens by itself as a finisher, with nothing to press. A heavy attack rolls the weapon's dice a second time and adds half. Locking on in a fight (R3 or Tab) starts a duel: the camera frames you and one enemy, and a flick of the right stick or mouse picks the next. T or d-pad right changes the everyday camera. Every attack rolls a d20, shown at the top of the screen with your bonus and the total. If it does not beat the enemy's armour class, they block or dodge it. Red rings on the ground show where a heavy blow will come down.
@@ -36,12 +37,14 @@ Blows draw blood: drops that fall and mark the ground, stains on clothes and bla
 
 The parts are in `src/`, joined in order of their number by `./build.sh` into `index.html`. Edit the parts, never `index.html`.
 
+- `30_light.js`, `49_nature.js`, `50_world.js`: sky and weather, trees and leaves, ground, water and buildings
 - `46_people.js`: how heroes are dressed, and every monster with its numbers
 - `47_rules.js`: races, classes, backgrounds, gear and spells, as tables
 - `48_sheet.js`: works out a character from those tables
 - `60_fight.js`: rolls, damage, monster behaviour, boss moves
 - `61_magic.js`: what each spell and ability does, and resting
 - `62_story.js`: the chapters, their layout, all the talking and endings
+- `68_lands.js`: the open lands: camps, places, tasks, wondrous items, new creatures and the map
 - `64_make.js`: character creation, levelling up, the sheet and the spell book
 - `70_main.js`: camera, menus, saving, the loop
 

@@ -26,7 +26,7 @@ const greenery = (() => {
       #if NUM_DIR_LIGHTS > 0
       { vec3 L9 = directionalLights[0].direction, E9 = normalize(vViewPosition); float back9 = pow(saturate(dot(-E9, L9) * .6 + .4), 3.) * saturate(.55 - .6 * dot(normal, L9)); outgoingLight += diffuseColor.rgb * vec3(1.05, 1.1, .55) * directionalLights[0].color * back9 * .2 * smoothstep(.3, .9, vColor.g + .25); }
       #endif
-      #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'leaf9' + needles; return m; })();
+      #include <opaque_fragment>`); }; snowed(m, 'leaf9' + needles); return m; })();
   const bark = () => mats.bark ||= (() => { const m = new THREE.MeshLambertMaterial({ color: '#7b614c' }); m.keep = true; m.onBeforeCompile = sh => { sh.vertexShader = 'varying vec3 vB9;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvB9 = position * vec3(1., 1., 1.) + instanceMatrix[3].xyz * .37;'); sh.fragmentShader = 'varying vec3 vB9;\n' + GRAIN + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat r9 = no9(vB9 * vec3(17., 2.6, 17.)), s9 = no9(vB9 * vec3(43., 8., 43.)), ridge9 = smoothstep(.25, .75, r9 * .65 + s9 * .4); diffuseColor.rgb *= .4 + .95 * ridge9; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .27, .1), .5 * smoothstep(.52, .75, no9(vB9 * 2.1)));').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, vViewPosition, .03 * ridge9 * (1. - smoothstep(12., 30., length(vViewPosition))));'); }; m.customProgramCacheKey = () => 'bark9'; return m; })();
   return { get, leafMat, bark };
 })();
