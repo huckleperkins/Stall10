@@ -534,6 +534,7 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
       /* 13. The wrist rolls to keep the disc level, whatever the arm is doing. For a two-handed catch the palms turn to face each other */
       if (p.hold > .02 || p.follow > .3) { gripQ.copy(Bq).multiply(chestQ).multiply(right.top.quaternion).multiply(right.low.quaternion).invert(); gripV.set(mix9(T => T === 'Y' ? -.9 : T === 'B' ? .22 : -.12), 1, 0).applyQuaternion(gripQ); const flat2 = Math.hypot(gripV.x, gripV.z), to = flat2 > .1 ? clamp(Math.atan2(gripV.x, gripV.z), -2.3, 2.3) * S01((flat2 - .12) / .3) : 0; p.grip = ease(p.grip, to, 22); } else p.grip = ease(p.grip, 0, 10);
       right.hand.rotation.y = L(p.grip, -1.35, palms); left.hand.rotation.y = -1.35 * palms;
+      if (p.both && dt) { root.updateWorldMatrix(false, true); p.both(dt); }
       if (p.late) { root.updateWorldMatrix(false, true); p.late(dt, t); }      // last word on the hands: gripping a hilt, holding on to somebody
       blob.material.opacity = .5 * (1 - Math.min(.7, Math.max(0, up - .1))); blob.position.x = hox * size * .8; blob.position.z = hoz * size * .8;
       /* 14. The face: eyes lead the head and blink, the mouth and brows show the effort, the joy or the misery */

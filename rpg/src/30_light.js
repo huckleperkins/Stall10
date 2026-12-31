@@ -118,6 +118,7 @@ const surfaced = m => { m.onBeforeCompile = sh => { sh.uniforms.gore = cleanStee
   float lit = dot(normal, directionalLights[0].direction); if (S9 == 3. || S9 == 4.) outgoingLight += (diffuseColor.rgb * .6 + .03) * pow(edge, 3.) * (.25 + .7 * saturate(lit + .4)) * .8;
   outgoingLight += (diffuseColor.rgb * .7 + .04) * smoothstep(.62, .97, edge) * (.12 + .4 * saturate(lit + .35)) * .6;
   #endif
+  if (S9 == 1.) { float top9 = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), past9 = top9 - .7; if (past9 > 0.) outgoingLight *= (.7 + past9 / (1. + past9 * 2.1)) / top9; }      // steel catches the sun without turning plain white
   }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'surf'; return m; };
 const gearMat = surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })), propMat = snowed(surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })), 'prop9');
 /* What a colour is made of, when nobody says */
