@@ -12,22 +12,38 @@ Open `index.html` through any web server (`python3 -m http.server` in this folde
 | Attack | left click | RT | sword |
 | Block or aim | right click | LT | shield or sight |
 | Roll, run | Space, Shift | | arrow button |
-| Skills | Q, R | | upper buttons |
+| Abilities | Q, R, 1 to 4 | bumpers and d-pad | upper buttons |
+| Spells and abilities, short rest | B, G | in the pause menu | book button |
 | Potion, use, lock on | F, E, Tab | | flask, hand, sight |
 
 The Controls screen in the game shows the keys for whatever you are playing with. Raise a shield just before a blow lands to parry it. Red rings on the ground show where a heavy blow will come down.
 
-Every attack rolls a d20 plus a bonus against armour class. Meeting it lands in full, missing it only glances, and a 20 is a critical. Conversations use the same die for persuasion, strength, lore and so on.
+## The rules
+
+Characters follow the fifth edition rules in the System Reference Document 5.1: nine races, twelve classes to level 10 with one subclass each, ability scores by standard array, point buy or 4d6, eighteen skills, saving throws, proficiency, about sixty spells with slots and concentration, short and long rests, and death saves. The numbers on the sheet are the numbers in the book. A few things bend so it can be played in real time by one hero:
+
+- A round is 3 seconds and a minute is 30.
+- Every hit point in the book is 3 here. Weapon and cantrip dice are as printed, because you swing many times a round. Anything that costs a slot or a use, or works once a round, does three times its dice.
+- Experience comes quicker, so one road is enough to reach level 10.
+- Features that help an ally help you instead, such as Bardic Inspiration.
+- You get two short rests between long ones. A long rest is a shrine, or the start of a chapter.
+- Races, subclasses and spells are only those in the SRD. There are no feats and no multiclassing. Backgrounds are this game's own.
 
 ## Changing it
 
 The parts are in `src/`, joined in order of their number by `./build.sh` into `index.html`. Edit the parts, never `index.html`.
 
-- `46_people.js`: the four classes, and every monster with its numbers
-- `60_fight.js`: rolls, damage, skills, monster behaviour, boss moves
-- `62_story.js`: the chapters, their layout, all the talking, boons and endings
+- `46_people.js`: how heroes are dressed, and every monster with its numbers
+- `47_rules.js`: races, classes, backgrounds, gear and spells, as tables
+- `48_sheet.js`: works out a character from those tables
+- `60_fight.js`: rolls, damage, monster behaviour, boss moves
+- `61_magic.js`: what each spell and ability does, and resting
+- `62_story.js`: the chapters, their layout, all the talking and endings
+- `64_make.js`: character creation, levelling up, the sheet and the spell book
 - `70_main.js`: camera, menus, saving, the loop
 
 ## Licences
 
 three.js r160, MIT. Alegreya Sans, copyright 2013 The Alegreya Sans Project Authors, and Grenze Gotisch, copyright 2020 The Grenze Gotisch Project Authors, both under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. The material has been changed as described above. This is an unofficial game, not made or endorsed by Wizards of the Coast.
