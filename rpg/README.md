@@ -17,7 +17,7 @@ Open `index.html` through any web server (`python3 -m http.server` in this folde
 | Spells and abilities, short rest | B, G | d-pad up, left | book button |
 | Potion, use, lock on | F, E, Tab | d-pad down, A (✕), right stick click | flask, hand, sight |
 
-The Controls screen in the game shows the keys for whatever you are playing with. Raise a shield just before a blow lands to parry it. Red rings on the ground show where a heavy blow will come down.
+The Controls screen in the game shows the keys for whatever you are playing with. Press block in the last instant before a blow lands to parry it: time slows, the attacker is left open, you have advantage on them, and your first hit is a critical. Mashing the button only blocks. Red rings on the ground show where a heavy blow will come down.
 
 ## The rules
 
