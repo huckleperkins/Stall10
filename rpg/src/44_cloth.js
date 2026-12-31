@@ -42,6 +42,9 @@ function addCape(p, color, lining = null, long = 1, trim = null) {
 /* A robe: from the belt to the shins, in deep pleats */
 function addRobe(p, color, long = .72, trim = null) {
   const W = p.wide, D = p.deep; p.robed = 1; p.tuck(); hang(p, { bone: 0, U: 26, V: 9, loop: true, color, trim: trim || color, band: trim ? .035 : 0, air: .95, keep: .075, weight: 1.05, puff: .014, rest: (u, v) => { const a = -u * 6.283, r = mix1(.192, .235 + .13 * long, v ** .9), pl = 1 + mix1(.01, .11, v) * Math.sin(a * 13 / 2 * 2); return [Math.sin(a) * r * 1.05 * W * pl, .075 - v * long, Math.cos(a) * r * .92 * D * pl]; } });
+  /* A sash wound round the waist, which draws the robe in, with a knot and two loose ends */
+  const l = new Lump().as(3), c = new THREE.Color(color).multiplyScalar(.52), hue = '#' + c.getHexString(), at = (a, y, r) => [Math.sin(a) * r * 1.05 * W, y, Math.cos(a) * r * .93 * D]; l.add(shell((u, v) => { const a = u * 6.283; return at(a, mix1(.022, .128, v) + .004 * Math.sin(a * 2 + 1), mix1(.226, .214, v) - .05 * ss(.72, 1, v) + .003 * Math.sin(v * 16 + a * 3)); }, 40, 12), hue);
+  const k = at(.42, .066, .232); l.add(GEO.ball, hue, ...k, 0, .4, .3, .026, .022, .018); for (const [dx, L] of [[-.018, .2], [.02, .15]]) l.add(block(.034, L, .008, .003), hue, k[0] + dx, k[1] - L / 2, k[2] + .006, -.05, .4, dx * 3); strap(p, p.bones[0], l);
 }
 /* A tabard: a cloth panel before and behind, open at the hips */
 function addPanels(p, color, long = .4, trim = null, wide = 1) {
