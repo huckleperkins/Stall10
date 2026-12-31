@@ -32,6 +32,8 @@ Characters follow the fifth edition rules in the System Reference Document 5.1: 
 
 ## Changing it
 
+Blows draw blood: drops that fall and mark the ground, stains on clothes and blades, and a pool under whoever dies. Settings has None, Some and A lot. Anyone who dies falls as a loose body, pushed the way the last blow was going.
+
 The parts are in `src/`, joined in order of their number by `./build.sh` into `index.html`. Edit the parts, never `index.html`.
 
 - `46_people.js`: how heroes are dressed, and every monster with its numbers

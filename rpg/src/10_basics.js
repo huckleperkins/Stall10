@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), clampN = (v, a, b) => Math.min(b, M
 const easeTo = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt)), angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), pickOf = list => list[Math.floor(Math.random() * list.length)];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hollowcrown.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hollowcrown.' + k, JSON.stringify(v)); } catch {} }, drop(k) { try { localStorage.removeItem('hollowcrown.' + k); } catch {} } };
-const prefs = { hard: 1, sens: 1, invert: false, music: .6, sfx: .8, quality: matchMedia('(pointer: coarse)').matches ? 2 : 0, shake: true, view: 0, dist: 1, cine: true, ...store.get('prefs', {}) }, savePrefs = () => store.set('prefs', prefs);
+const prefs = { hard: 1, sens: 1, invert: false, music: .6, sfx: .8, quality: matchMedia('(pointer: coarse)').matches ? 2 : 0, shake: true, view: 0, dist: 1, cine: true, blood: 1, ...store.get('prefs', {}) }, savePrefs = () => store.set('prefs', prefs);
 let quality = prefs.quality;
 
 /* Dice */
