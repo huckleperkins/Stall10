@@ -9,7 +9,7 @@ function addRoll() {
 function startRoll(wait, atk) { const r = addRoll(); r.wait = wait; r.atk = atk; r.e.className = 'live'; }
 /* The oldest die still tumbling takes the result. Extra attacks and swings that catch two enemies get a line each */
 function landRoll({ raw, other, bonus, need, word, cls, save }) {
-  const r = rolled.filter(q => q.live).at(-1) || addRoll(); r.live = false; rollQuiet = 0; const [die, sum, vs, out] = r.e.children; r.e.className = 'down ' + cls; die.lastChild.textContent = raw;
+  if (dry) return;   const r = rolled.filter(q => q.live).at(-1) || addRoll(); r.live = false; rollQuiet = 0; const [die, sum, vs, out] = r.e.children; r.e.className = 'down ' + cls; die.lastChild.textContent = raw;
   sum.innerHTML = `<i>${bonus < 0 ? '−' : '+'}</i> ${Math.abs(bonus)} <i>=</i> <u>${raw + bonus}</u>`; vs.innerHTML = (need ? `vs ${save ? "" : "AC "}${need}` : '') + (other ? `<small>${other}</small>` : ''); out.textContent = word;
 }
 function moveRolls(h, dt) {

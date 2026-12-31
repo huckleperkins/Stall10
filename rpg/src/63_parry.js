@@ -7,8 +7,8 @@ const nextRoll = f => { if (!f.list?.length) f.list = Array.from({ length: 20 },
 const theirBox = $('theirs'), theirs = [], omens = $('omens');
 /* How far their total is over your armour class. A 20 cannot be stopped, a 1 cannot land */
 const gapOf = r => r.raw === 20 ? 99 : r.raw === 1 ? -9 : r.raw + r.bonus - sheet().ac;
-const PARRY = [.3, .17, .125, .09, .06], BLOCKS = [.6, .5, .46, .42, .38, .34], step9 = gap => gap < 0 ? 0 : gap + 1, ease9 = () => [1.3, 1, .8][prefs.hard];
-const windowOf = gap => (PARRY[step9(gap)] || 0) * ease9(), blockOf = gap => gap === 99 ? 0 : (BLOCKS[step9(gap)] || .3) * ease9();
+const PARRY = [.36, .21, .155, .115, .08], BLOCKS = [.7, .6, .55, .5, .46, .42], step9 = gap => gap < 0 ? 0 : gap + 1, ease9 = () => [1.3, 1, .8][prefs.hard];
+const windowOf = gap => (PARRY[step9(gap)] || 0) * ease9(), blockOf = gap => gap === 99 ? 0 : (BLOCKS[step9(gap)] || .36) * ease9();
 const gradeOf = gap => gap === 99 ? ['Cannot be stopped', 'doom'] : gap > 3 ? ['Block only', 'dire'] : gap < 0 ? ['Easy parry', 'easy'] : !gap ? ['Even parry', 'even'] : gap === 3 ? ['Desperate parry', 'hard'] : [`Hard parry, ${gap} over`, 'hard'];
 function foeRoll(f, sent) {
   const S = sheet(), K = f.K || f, good = on('reckless'), bad = unseen() || on('blur') || on('patient') || f.on?.hexed > 0 || f.on?.root > 0 || f.kind === 'wolf' && S.has('druidic'), edge = (good ? 1 : 0) - (bad ? 1 : 0), cut = f.on?.cut > 0 ? d(H0.level > 4 ? 8 : 6) : 0; if (f.on) f.on.hexed = 0;
@@ -34,7 +34,7 @@ const SLOW = .42, bladeA = new THREE.Vector3(), bladeB = new THREE.Vector3(), PT
 const slowed = () => slowmo <= 0 ? 1 : slowmo > .14 ? slipping ? .09 : .045 : lerpN(1, .045, slowmo / .14), heroPace = () => slowmo > 0 && slipping ? .62 : slowed();
 function askParry(g, dt, S) {                                  // one try per press. A second press too soon does nothing, so hammering the button never works
   const F = hero.F; if (g && !hero.wasG) { const fresh = (hero.sinceG ?? 9) >= .5; if (fresh) hero.guardT = 0; hero.sinceG = 0; if (fresh && hero.swing?.feint) { hero.swing = null; F.clip = null; hero.busy = 0; for (const r of rolled.filter(q => q.live)) { r.e.remove(); rolled.splice(rolled.indexOf(r), 1); } } }
-  F.aiming = !S.melee && !S.wild && g; F.guarding = !S.wild && !hero.swing && hero.guardT < .5; hero.guardT = (hero.guardT ?? 9) + dt; hero.wasG = g; hero.sinceG = (hero.sinceG ?? 9) + dt;
+  F.aiming = !S.melee && !S.wild && (sighted(S) ? input.held.has('heavy') : g); F.guarding = !S.wild && !hero.swing && hero.guardT < .55; hero.guardT = (hero.guardT ?? 9) + dt; hero.wasG = g; hero.sinceG = (hero.sinceG ?? 9) + dt;
 }
 /* A plain block: the blow stops on your blade and that is all. No slow motion, no opening */
 const blockedIt = gap => hero.guardT <= blockOf(gap) && hero.F.stun <= 0;
@@ -51,7 +51,7 @@ function parry(f, shot, big) {
     later(.001, () => { const w = hero.p.weapon, o = f.p?.weapon; w.getWorldPosition(bladeA); w.tip.getWorldPosition(bladeB); bladeA.lerp(bladeB, .7); if (!shot && o?.tip) { o.tip.getWorldPosition(bladeB); if (bladeB.distanceTo(bladeA) < 1.6) bladeA.lerp(bladeB, .4); } const { x, y, z } = bladeA, out = hero.yaw;
       flashLight(x, y, z, '#ff9a4a'); glare.intensity = .15; sparks.add(x, y, z, 0, 0, 0, '#d98a3a', .2, .02, 0);
       for (let i = 0; i < 44; i++) { const a = out + (Math.random() - .5) * 4.4, v = 4 + Math.random() * 12; sparks.add(x, y, z, Math.sin(a) * v, (Math.random() - .25) * 8, Math.cos(a) * v, ['#c98a3c', '#c4681f', '#a8481a', '#d9a860'][i % 4], .018 + Math.random() * .03, .35 + Math.random() * .5, 13, 2.2); } }); }
-  if (!foe) return; if (!shot) { f.on.open = 2.8; later(.024, () => { if (!f.dead) daze(f, 2.3); }); } hero.counter = { f, slip, shot, t: 1.35, full: 1.35, ask: '' }; showCounter();
+  if (!foe) return; if (!shot) { f.on.open = 2.8; later(.024, () => { if (!f.dead) daze(f, 2.3); }); } hero.counter = { f, slip, shot, t: 1.35, full: 1.35, ask: '' }; hero.counter.end = lastWord(hero.counter); showCounter();
 }
 /* Set paths for the hero: a straight step, or round an enemy */
 function glideTo(x, z, len) { hero.glide = { x0: hero.pos.x, z0: hero.pos.z, x1: x, z1: z, t: 0, len }; }
@@ -62,31 +62,36 @@ function glideHero(dt) {
 
 /* ---- The counter. Each: its name, the clip, how long before it lands, how hard it hits, and what else it does ---- */
 const MOVES = {
-  riposte: { name: 'Riposte', clip: 'thrust', wind: .16, times: 1.25, push: 2 }, breaker: { name: 'Guard breaker', clip: 'chop', wind: .3, times: HEAVY, push: 5, stun: 2.6 }, boot: { name: 'Boot', clip: 'kick', wind: .18, push: 17, stun: 2.4, kick: 1 },
+  riposte: { name: 'Riposte', clip: 'thrust', wind: .16, times: 1.25, push: 2 }, breaker: { name: 'Guard breaker', clip: 'chop', wind: .3, heavy: 1, times: 1.5, push: 5, stun: 2.6 }, boot: { name: 'Boot', clip: 'kick', wind: .18, push: 17, stun: 2.4, kick: 1 },
   backstab: { name: 'Backstab', clip: 'thrust', wind: .26, times: 1.6, push: 1, behind: 1 }, whirl: { name: 'Whirlwind', clip: 'spin', wind: .24, times: 1.5, push: 7, round: 1 },
-  point: { name: 'Point blank', clip: 'draw', wind: .16, times: 1.4, push: 6, bow: 1 }, heart: { name: 'Heart shot', clip: 'draw', wind: .42, times: HEAVY, push: 9, stun: 2, bow: 1, back: 1 }, blind: { name: 'Blindside', clip: 'draw', wind: .28, times: 1.7, push: 4, bow: 1, behind: 1 },
-  blast: { name: 'Point blank', clip: 'cast', wind: .16, times: 1.4, push: 6, magic: 1 }, surge: { name: 'Shockwave', clip: 'raise', wind: .34, times: HEAVY, push: 13, stun: 2, magic: 1, round: 1 }, hush: { name: 'Blindside', clip: 'cast', wind: .28, times: 1.7, push: 4, magic: 1, behind: 1 },
-  send: { name: 'Return to sender', clip: 'slashA', wind: .14, times: 1.5, push: 6, sent: 1 }, sendhard: { name: 'Return it harder', clip: 'chop', wind: .3, times: HEAVY, push: 10, stun: 2, sent: 1 }, throat: { name: 'Go for the throat', clip: 1, wind: .18, times: 1.6, push: 2, bite: 1 }, maul: { name: 'Maul', clip: 1, wind: .3, times: HEAVY, push: 8, stun: 2, bite: 1 },
+  point: { name: 'Point blank', clip: 'draw', wind: .16, times: 1.4, push: 6, bow: 1 }, heart: { name: 'Heart shot', clip: 'draw', wind: .42, heavy: 1, times: 1.5, push: 9, stun: 2, bow: 1, back: 1 }, blind: { name: 'Blindside', clip: 'draw', wind: .28, times: 1.7, push: 4, bow: 1, behind: 1 },
+  blast: { name: 'Point blank', clip: 'cast', wind: .16, times: 1.4, push: 6, magic: 1 }, surge: { name: 'Shockwave', clip: 'raise', wind: .34, heavy: 1, times: 1.5, push: 13, stun: 2, magic: 1, round: 1 }, hush: { name: 'Blindside', clip: 'cast', wind: .28, times: 1.7, push: 4, magic: 1, behind: 1 },
+  send: { name: 'Return to sender', clip: 'slashA', wind: .14, times: 1.5, push: 6, sent: 1 }, sendhard: { name: 'Return it harder', clip: 'chop', wind: .3, heavy: 1, times: 1.5, push: 10, stun: 2, sent: 1 }, throat: { name: 'Go for the throat', clip: 1, wind: .18, times: 1.6, push: 2, bite: 1 }, maul: { name: 'Maul', clip: 1, wind: .3, heavy: 1, times: 1.5, push: 8, stun: 2, bite: 1 },
 };
 function movesFor(c) { const S = sheet(); if (c.shot) return { quick: 'send', heavy: 'sendhard' }; if (S.wild) return { quick: 'throat', heavy: 'maul' }; const own = S.melee ? c.slip ? ['backstab', 'whirl'] : ['riposte', 'breaker'] : S.focus ? [c.slip ? 'hush' : 'blast', 'surge'] : [c.slip ? 'blind' : 'point', 'heart']; return { quick: own[0], heavy: own[1], back: 'boot' }; }
-function showCounter() { const c = hero.counter, e = $('counter'); if (!c) { e.classList.remove('on'); return; } const m = movesFor(c); e.innerHTML = `<div>${kbd('attack')}<span>${MOVES[m.quick].name}</span></div><div>${kbd('heavy')}<span>${MOVES[m.heavy].name}</span></div>${m.back ? `<div><kbd>Pull back</kbd>${kbd('attack')}<span>${MOVES[m.back].name}</span></div>` : ''}<i></i>`; e.classList.add('on'); }
+function showCounter() { const c = hero.counter, e = $('counter'); if (!c || c.end) { e.classList.remove('on'); return; } const m = movesFor(c); e.innerHTML = `<div>${kbd('attack')}<span>${MOVES[m.quick].name}</span></div><div>${kbd('heavy')}<span>${MOVES[m.heavy].name}</span></div>${m.back ? `<div><kbd>Pull back</kbd>${kbd('attack')}<span>${MOVES[m.back].name}</span></div>` : ''}<i></i>`; e.classList.add('on'); }
 function moveCounter(dt) {                                     // buttons pressed while time is slow wait for it to let go
   const c = hero.counter; if (!c) return; if (c.f.dead || c.f.calm || hero.dead) { hero.counter = null; showCounter(); return; }
   if (took('heavy')) c.ask = 'heavy'; if (took('attack')) { const m = Math.hypot(input.mx, input.my), to = Math.atan2(c.f.pos.x - hero.pos.x, c.f.pos.z - hero.pos.z); c.ask = m > .4 && Math.abs(angDiff(cam.yaw + Math.atan2(-input.mx, input.my), to)) > 2 ? 'back' : 'quick'; }
-  if (slowmo > .05 || hero.F.stun > 0) return; if (c.ask) { const m = movesFor(c); hero.counter = null; showCounter(); counter(c.f, m[c.ask] || m.quick); return; }
+  if (slowmo > .05 || hero.F.stun > 0) return; if (c.end) { hero.counter = null; counter(c.f, ...c.end); return; } if (c.ask) { const m = movesFor(c); hero.counter = null; showCounter(); counter(c.f, m[c.ask] || m.quick); return; }
   c.t -= dt; $('counter').lastChild.style.transform = `scaleX(${Math.max(0, c.t / c.full)})`; if (c.t <= 0) { hero.counter = null; showCounter(); }
 }
 /* The dice are thrown first and the blows kept back, so the game knows before you move whether this one is the end of them */
 let ledger = null; const worth = (f, list) => list.filter(q => q[0] === f).reduce((n, [, v, o]) => n + soften(f, v, o.type || 'slashing')[0], 0);
 function rollCounter(f, M, S) {
-  const o = { land: true, keen: true, times: M.times, push: M.push, stun: M.stun || 0, melee: true }; ledger = [];
+  const o = { land: true, keen: true, heavy: !!M.heavy, times: M.times, push: M.push, stun: M.stun || 0, melee: true }; ledger = [];
   if (M.kick) strike(f, { ...o, dice: [1, 6], plus: Math.max(S.m('STR'), S.m('DEX')) + 2, type: 'bludgeoning', atk: S.atk ?? S.spell, times: 1 }); else if (M.sent) strike(f, { ...o, dice: [f.K.dmg[0], f.K.dmg[1]], plus: f.K.dmg[2], type: f.K.ranged === 'arrow' ? 'piercing' : 'force', atk: S.atk ?? S.spell });
   else if (M.bite) strike(f, { ...o, dice: [2, H0.level > 7 ? 6 : 4], plus: 3, type: 'piercing', atk: 5 }); else if (M.magic) { const q = SPELLS[S.main], D = q.d || [1, 8]; strike(f, { ...o, dice: [D[0] * (H0.level > 4 ? 2 : 1), D[1]], plus: S.mg || 0, type: q.ty, atk: S.spell, spell: q }); } else weaponHit(f, S, o);
   const list = ledger; ledger = null; return list;
 }
 const payOut = list => { for (const [f, n, o] of list) if (!f.dead) hurt(f, n, o); };
-function counter(f, id) {
-  const M = MOVES[id], S = sheet(), F = hero.F, list = rollCounter(f, M, S), to = Math.atan2(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z), D = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z); f.on.open = 0; hero.want = hero.wantHeavy = 0; hero.wantSkill = null;
+/* Would any of your answers kill? The dice are thrown on the quiet for each, in no fixed order, and the first that would is played out by itself. Nothing is spent on the ones that would not */
+function lastWord(c) {
+  const f = c.f, S = sheet(); if (f.dummy) return null; const ids = Object.values(movesFor(c)).sort(() => Math.random() - .5);
+  for (const id of ids) { const was = [{ ...hero.once }, { ...hero.fx }, { ...f.on }]; dry = true; const list = rollCounter(f, MOVES[id], S); dry = false; if (worth(f, list) >= f.hp) return [id, list]; [hero.once, hero.fx, f.on] = was; } return null;
+}
+function counter(f, id, done) {
+  const M = MOVES[id], S = sheet(), F = hero.F, list = done || rollCounter(f, M, S), to = Math.atan2(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z), D = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z); f.on.open = 0; hero.want = hero.wantHeavy = 0; hero.wantSkill = null;
   if (!f.dummy && !M.sent && worth(f, list) >= f.hp) return finisher(f, id, list);
   hero.yaw = to; F.guarding = false; F.play(M.clip, M.wind, .34); hero.busy = M.wind + .26; hero.safe = M.wind + .35; sound.play(M.bow ? 'bow' : M.magic ? 'zap' : M.bite ? 'growl' : M.wind > .25 ? 'heavy' : 'swing'); if (!M.sent) f.F.stun = Math.max(f.F.stun, M.wind + .2);
   if (M.behind) circle(f, f.yaw + Math.PI, f.K.r + .95, M.wind * .8); else if (M.back) glideTo(hero.pos.x - Math.sin(to) * 1.6, hero.pos.z - Math.cos(to) * 1.6, M.wind * .6); else if (!M.sent && D > f.K.r + 1.05) glideTo(f.pos.x - Math.sin(to) * (f.K.r + 1), f.pos.z - Math.cos(to) * (f.K.r + 1), M.wind * .8);
