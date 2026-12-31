@@ -2426,7 +2426,7 @@ function fend(f, { melee, from }) {
    Three ways to see the game: over either shoulder, or further back in the middle of the picture. On top of those, the duel: locking on in a fight
    swings the camera low and to one side so you and your enemy are both in the frame. Moving and aiming go by the line to the enemy, never by where the
    camera happens to stand, so the picture can move about without spoiling the controls. */
-const VIEWS = [{ name: 'Over the right shoulder', side: .62, dist: 3.15, up: 0, tip: 0 }, { name: 'Over the left shoulder', side: -.62, dist: 3.15, up: 0, tip: 0 }, { name: 'Classic: further back', side: 0, dist: 5.6, up: .55, tip: .13 }];
+const VIEWS = [{ name: 'Over the right shoulder', side: .98, dist: 3.15, up: 0, tip: 0 }, { name: 'Over the left shoulder', side: -.98, dist: 3.15, up: 0, tip: 0 }, { name: 'Classic: further back', side: 0, dist: 5.6, up: .55, tip: .13 }];
 const viewNow = () => VIEWS[prefs.view] || VIEWS[0];
 function nextView() { prefs.view = ((prefs.view | 0) + 1) % VIEWS.length; savePrefs(); sound.play('click'); toast(viewNow().name); }
 
