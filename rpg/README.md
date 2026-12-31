@@ -11,13 +11,13 @@ Open `index.html` through any web server (`python3 -m http.server` in this folde
 | Walk, look | WASD, mouse | sticks | left thumb, drag on the right |
 | Attack | left click | RT (R2) | sword |
 | Heavy attack | V | RB (R1) | axe |
-| Block or aim | right click | LT | shield or sight |
+| Parry, or hold to aim | right click | LT | shield or sight |
 | Roll, run | Space, Shift | B (○), left stick click | arrow button |
 | Abilities | Q, R, 1 to 4 | X, Y, and LB (L1) with X, Y, B, A | upper buttons |
 | Spells and abilities, short rest | B, G | d-pad up, left | book button |
 | Potion, use, lock on | F, E, Tab | d-pad down, A (✕), right stick click | flask, hand, sight |
 
-The Controls screen in the game shows the keys for whatever you are playing with. Press block in the last instant before a blow lands to parry it: time slows, the attacker is left open, you have advantage on them, and your first hit is a critical. Mashing the button only blocks. Locking on in a fight (R3 or Tab) starts a duel: the camera frames you and one enemy, and a flick of the right stick or mouse picks the next. T or d-pad right changes the everyday camera. Every attack rolls a d20, shown at the top of the screen with your bonus and the total. If it does not beat the enemy's armour class, they block or dodge it. Red rings on the ground show where a heavy blow will come down.
+The Controls screen in the game shows the keys for whatever you are playing with. Enemies roll a d20 plus their bonus against your armour class as each swing starts, and the number shows over their head. Tap parry just as the blow lands: a roll that would miss gives you plenty of time, a tie less, and each point over your armour class less again. More than 4 over, or a 20, cannot be parried. Mashing does not work. A parry slows time, as a clash of blades or a slip to the side, and then attack, heavy attack, or pulling back and attacking each give a different counter. A counter that would kill becomes a short finisher. Locking on in a fight (R3 or Tab) starts a duel: the camera frames you and one enemy, and a flick of the right stick or mouse picks the next. T or d-pad right changes the everyday camera. Every attack rolls a d20, shown at the top of the screen with your bonus and the total. If it does not beat the enemy's armour class, they block or dodge it. Red rings on the ground show where a heavy blow will come down.
 
 ## The rules
 

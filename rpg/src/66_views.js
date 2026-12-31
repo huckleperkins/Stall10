@@ -22,7 +22,7 @@ function switchLock(way) {                                     // the next enemy
 function keepLock(dt) {                                        // runs every frame: flicks, enemies falling, enemies getting away
   duel.rest -= dt; duel.after -= dt; duel.t += dt; const f = cam.lock; if (!f) { input.flick = 0; duel.swipe = 0; return; }
   if (input.flick) { switchLock(input.flick); input.flick = 0; } duel.swipe = duel.swipe * Math.exp(-6 * dt) + input.lookX; input.lookX = input.lookY = 0; if (Math.abs(duel.swipe) > .3) { switchLock(Math.sign(duel.swipe)); duel.swipe = 0; }
-  if (f.dead || f.calm) { const next = rivals().filter(q => !q.dummy).sort((a, b) => near(a) - near(b))[0]; if (next) { lockOn(next); return; } cam.lock = null; if (prefs.cine && f.dead) { duel.after = 1.5; if (!f.K.boss) slowmo = Math.max(slowmo, .5); } return; }   // the last blow of a fight plays out slowly
+  if (f.dead || f.calm) { const next = rivals().filter(q => !q.dummy).sort((a, b) => near(a) - near(b))[0]; if (next) { lockOn(next); return; } cam.lock = null; if (prefs.cine && f.dead && !film) { duel.after = 1.5; if (!f.K.boss) slowmo = Math.max(slowmo, .5); } return; }   // the last blow of a fight plays out slowly
   if (near(f) > 24) cam.lock = null;
 }
 /* Where the duel camera stands. Gives back how much of the duel view there is room for */
@@ -43,7 +43,7 @@ function duelView(dt) {
   duel.k = clampN(duel.k + (want * room ? dt / .55 : -dt / .45), 0, 1); const k = duel.k * duel.k * (3 - 2 * duel.k); document.body.classList.toggle('duel', !!want && prefs.cine); return k;
 }
 /* Enemies pressed up against the camera would fill the picture, so they step out of it */
-function clearFrame() { for (const f of foes) { const close = f !== cam.lock && f !== duel.star && !f.dead && Math.hypot(f.pos.x - camera.position.x, f.pos.z - camera.position.z) < f.K.r + 1.1 && camera.position.y < f.pos.y + f.tall + .5; if (close) { f.p.root.visible = false; f.shy = true; } else if (f.shy) { f.p.root.visible = true; f.shy = false; } } }
+function clearFrame() { for (const f of foes) { const close = f !== cam.lock && f !== duel.star && f !== film?.f && !f.dead && Math.hypot(f.pos.x - camera.position.x, f.pos.z - camera.position.z) < f.K.r + 1.1 && camera.position.y < f.pos.y + f.tall + .5; if (close) { f.p.root.visible = false; f.shy = true; } else if (f.shy) { f.p.root.visible = true; f.shy = false; } } }
 /* An enemy you cannot see is about to strike: an arrow at that edge of the picture */
 function showThreats() {
   const e = $('threats').children; let L = 0, R = 0; if (cam.lock) for (const f of alive()) if (f !== cam.lock && f.state === 'swing' && !f.act?.hit) { const s = onScreen(f.pos.x, f.pos.y + f.tall * .5, f.pos.z); if (!f.shy && s && s[0] > 0 && s[0] < innerWidth) continue; camera.getWorldDirection(aimDir); if (angDiff(Math.atan2(f.pos.x - camera.position.x, f.pos.z - camera.position.z), Math.atan2(aimDir.x, aimDir.z)) > 0) L = 1; else R = 1; }
