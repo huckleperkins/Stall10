@@ -684,6 +684,7 @@ button.clash{width:100%;padding:0;min-height:58px;grid-column:1/-1;text-align:le
    Step 108: How to play acts out whatever control you point at (69_howto.js); the tournament page has both stars and the trophy in 3D (stepCup3 in 69_stay.js); messages with pictures, and cards for milestones that wait their turn.
    Step 109: a website version (webbuild.sh): its own copy of Three.js and the fonts, an icon and a preview picture. On a phone without a controller the main menu says what you need.
    Step 129: Franchise. A second mode next to Career: you play as the whole team and run the club. Line-ups, practice, trades, free agents, contracts, scouting, a draft every summer, and an outfit for every player
+   Step 130: Animation overhaul. New walk, jog and sprint, planted stops and turns, weight in the upper body, a livelier wind-up and marking stance, two-handed catches into the chest, shoulder bumps, and a disc that hops and rattles to a stop
    Step 128: touch controls: a stick under your left thumb, and a few buttons on the right that change with what you are doing.
    Step 127: the pull is one run: the checks come earlier and quicker, and you let go as you reach the line at full stride.
    Step 126: the field is back in snow at sunset, and snow has its evening and floodlight colors again.
@@ -4748,7 +4749,7 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
   const chestAt = new THREE.Vector3(), chestQ = new THREE.Quaternion(), hold3 = new THREE.Vector3(), size3 = new THREE.Vector3();
   const p = { no, party: F.party, hands: arms.map(a => a.hand), root, body, ring, seen01: .97, show(v) { p.seen01 = v; veil.value = v; const i = v > .995 ? 1 : 2; for (const l of looks) if (l[0].material !== l[i]) l[0].material = l[i]; }, bones, legs, arms, size, fw: 1, sd: 0, up0: 0, sq: 0, pos: new THREE.Vector3(x, 0, z), prev: new THREE.Vector3(x, 0, z), vel: new THREE.Vector3(), yaw, prevYaw: yaw, phase: 0, lean: 0, bank: 0, sprinting: false,
     hand: grip, holding: false, charging: false, hold: 0, wind: 0, follow: 0, act: null, stance: false, arms: 0, rise: 0, throwType: 'X', hail: 0, hailArm: 1, calling: false, askAt: 0, stam: 1, tired: false, cool: 0, fooled: 0, bit: 0, bitDir: 0, guard: 0, puff: 0, run: false, slow: 0, twist: 0, tw: 0, spd: 0, lookY: 0, lookX: 0, lunge: 0, grip: 0, tight: 0, puffed: 0, tailX: 0, tailV: 0, tailWas: 0,
-    leanS: { x: 0, v: 0 }, bankS: { x: 0, v: 0 }, twS: { x: 0, v: 0 }, hailS: { x: 0, v: 0 }, face: yaw, faceV: 0, mx: Math.sin(yaw), mz: Math.cos(yaw), set: false, wasX: x, wasZ: z, over: 0, sunk: 0, stoop: 0, mvx: 0, mvz: 0, dig: { vx: 0, vz: 0, l: null, t: 0, w: 0, S: { x: 0, v: 0 }, x: 0, z: 0, off: false }, rw: 0, both: 0, slap: 0, reach: { x: 0, y: 0, z: 0, w: 0, how: 'right', on: false, ox: 0, oy: 0, oz: 0 },      // face: the way the body is turned right now, always a moment behind yaw. reach: where the hands are going, and how surely
+    leanS: { x: 0, v: 0 }, mA: { x: 0, v: 0 }, gA: { x: 0, v: 0 }, bankS: { x: 0, v: 0 }, twS: { x: 0, v: 0 }, hailS: { x: 0, v: 0 }, face: yaw, faceV: 0, mx: Math.sin(yaw), mz: Math.cos(yaw), set: false, wasX: x, wasZ: z, over: 0, sunk: 0, stoop: 0, mvx: 0, mvz: 0, heavy: { vx: 0, vz: 0, f0: 0, r0: 0, f: 0, fv: 0, r: 0, rv: 0, a: 0, av: 0 }, dig: { vx: 0, vz: 0, l: null, t: 0, w: 0, S: { x: 0, v: 0 }, x: 0, z: 0, off: false }, rw: 0, both: 0, slap: 0, reach: { x: 0, y: 0, z: 0, w: 0, how: 'right', on: false, ox: 0, oy: 0, oz: 0 },      // face: the way the body is turned right now, always a moment behind yaw. reach: where the hands are going, and how surely
     animate(speed, dt, t, look) {
       const ease = (v, to, k) => v + (to - v) * (1 - Math.exp(-k * dt)), toward = (v, to, up, down = up) => v + clamp(to - v, -down * dt, up * dt), act = p.act, type = act ? act.type : '', at = act ? act.t : 0, dur = act ? act.dur : 1;
       let slip = false, legW = 0;                                                                        // how far something other than running has taken over the legs
@@ -4761,12 +4762,12 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
 
       /* 1. What the body is doing: which way it faces, speed, direction, lean */
       const moved = Math.hypot(root.position.x - p.wasX, root.position.z - p.wasZ); p.wasX = root.position.x; p.wasZ = root.position.z;
-      if (moved > 1.2 || !blend.on) { p.face = root.rotation.y; p.faceV = 0; blend.on = p.set = false; p.dig.l = null; p.dig.w = p.dig.S.x = p.dig.S.v = 0; for (const l of legs) Object.assign(l.plant, { on: false, ox: 0, oz: 0, vx: 0, vz: 0, step: 1 }); }      // put somewhere new
+      if (moved > 1.2 || !blend.on) { p.face = root.rotation.y; p.faceV = 0; blend.on = p.set = false; Object.assign(p.heavy, { vx: p.vel.x, vz: p.vel.z, f0: 0, r0: 0, f: 0, fv: 0, r: 0, rv: 0, a: 0, av: 0 }); p.dig.l = null; p.dig.w = p.dig.S.x = p.dig.S.v = 0; for (const l of legs) Object.assign(l.plant, { on: false, ox: 0, oz: 0, vx: 0, vz: 0, step: 1 }); }      // put somewhere new
       if (dt) { let off = p.face - root.rotation.y; off -= TAU * Math.round(off / TAU); const K = type === 'dive' || type === 'lunge' ? 30 : 23, e = Math.exp(-K * dt), j = p.faceV + off * K, most = K > 25 ? 16 : 12, go5 = clamp(e * (off + j * dt) - off, -most * dt, most * dt); p.faceV = clamp(e * (p.faceV - j * K * dt), -most, most); p.face = root.rotation.y + off + go5; }      // the body swings round and settles, it never snaps
       const lag = clamp(Math.atan2(Math.sin(root.rotation.y - p.face), Math.cos(root.rotation.y - p.face)), -1, 1); root.rotation.y = p.face;
       p.spd = ease(p.spd, speed, 14); swing2(p.leanS, p.lean, 17, dt); swing2(p.bankS, p.bank, 17, dt); if (p.spd < .12) p.set = false; else if (!p.set && speed > p.spd) { p.set = true; const to = v2 => p.vel.x * Math.cos(v2) - p.vel.z * Math.sin(v2); const first = to(root.rotation.y) > .35 * speed ? 1 : 0; p.phase = TAU * (first ? .24 : .74); legs.forEach((l, i) => Object.assign(l.step, { up: i === first, us: .74, u: i === first ? .74 : .24, X: 0, x: 0, y: 0, p: 0 })); }      // off the mark: the foot on that side goes first, or the back one
-      const v = p.spd, run = Math.min(1, v / 8.4), move = S01((v - .12) / 1.1), gait = S01((v - 1.9) / 2.3), idle = 1 - move, leans = p.leanS.x, banks = p.bankS.x, work = Math.min(1, (Math.abs(banks) + Math.abs(leans)) * 2.2) * move;
-      const stride = L(.72 + .56 * v, 1.62 + .275 * v, gait) * (1 - .4 * Math.abs(p.sd) - .18 * Math.max(0, -p.fw)); p.phase += v * dt * TAU / (stride * size);      // metres covered by two steps. The feet use the same number, so they never skate
+      const v = p.spd, run = Math.min(1, v / 8.4), move = S01((v - .12) / 1.1), gait = S01((v - 1.7) / 1.1), idle = 1 - move, leans = p.leanS.x, banks = p.bankS.x, work = Math.min(1, (Math.abs(banks) + Math.abs(leans)) * 2.2) * move;
+      const stride = L(.62 + .5 * v, 1.02 + .405 * v - .0072 * v * v, gait) * (1 - .5 * Math.abs(p.sd) - .26 * Math.max(0, -p.fw)); p.phase += v * dt * TAU / (stride * size);      // metres covered by two steps. The feet use the same number, so they never skate
       const sway = Math.sin(t * 1.3 + x), breath = Math.sin(t * (2.2 + 2.4 * (1 - p.stam)) + x), pant = .6 + 1.6 * (1 - p.stam);
       const faceX = Math.sin(root.rotation.y), faceZ = Math.cos(root.rotation.y), v3 = p.vel.length(), going = v > .5 && v3 > .3, turnTo = v < 1 ? 26 : 15, e5 = Math.exp(-turnTo * dt), gx = going ? p.vel.x / v3 : faceX, gz = going ? p.vel.z / v3 : faceZ, ax = p.mx - gx, az = p.mz - gz, jx5 = p.mvx + ax * turnTo, jz5 = p.mvz + az * turnTo;
       p.mx = gx + e5 * (ax + jx5 * dt); p.mvx = e5 * (p.mvx - jx5 * turnTo * dt); p.mz = gz + e5 * (az + jz5 * dt); p.mvz = e5 * (p.mvz - jz5 * turnTo * dt);
@@ -4775,7 +4776,7 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
       p.hold = ease(p.hold, p.holding ? 1 : 0, 12); p.wind = ease(p.wind, p.charging ? 1 : 0, p.charging ? 10 : 40); p.guard = toward(p.guard, p.stance ? 1 : 0, 6);
       const fake = type === 'fake' || type === 'pump' ? act : null, T = fake ? (fake.side > 0 ? 'X' : 'B') : p.throwType, right = arms[0], left = arms[1], load = S01(p.wind), plant = 1 - S01((v - .5) / 2.5), g = S01(p.guard);      // plant: 0 while still running, so the legs keep striding under a throw
       const throwing = p.charging || fake && fake.t < fake.dur * .6 || (p.follow > .3 - .16 * (p.big ?? 0) && !p.fancy); p.lunge = toward(p.lunge, throwing ? plant : 0, 3.9, 2.9); p.reach01 = ease(p.reach01 ?? .7, p.tight ? 1 : .68, 6);
-      const lg = S01(p.lunge), far = p.reach01, sec = (1 - p.follow) * .5, whip = p.follow > 0 && !p.fancy ? S01(sec / .13) : 0, big = p.big ?? .4, thru = p.follow > 0 && !p.fancy ? S01((sec - .07) / .34) * (.3 + .7 * big) : 0;      /* thru: the weight that keeps going after the disc has left, more on a long throw */ p.coil = toward(p.coil ?? 0, p.charging ? 1 : 0, .95, 2.2); const coil = S01(p.coil), sway4 = Math.sin(t * 3.1 + x * 3) * load * (1 - whip);      // sec: seconds since the button was let go
+      const lg = S01(p.lunge), far = p.reach01, sec = (1 - p.follow) * .5, whip = p.follow > 0 && !p.fancy ? S01(sec / .13) : 0, big = p.big ?? .4, thru = p.follow > 0 && !p.fancy ? S01((sec - .07) / .34) * (.3 + .7 * big) : 0;      /* thru: the weight that keeps going after the disc has left, more on a long throw */ p.coil = toward(p.coil ?? 0, p.charging ? 1 : 0, 1.35, 2.2); const coil = S01(p.coil), sway4 = Math.sin(t * 3.1 + x * 3) * load * (1 - whip), pump4 = Math.sin(t * 4.4 + x) * load * (.4 + .6 * coil) * (1 - whip);      // sec: seconds since the button was let go
 
       /* 2. The throwing step. The left foot is the pivot and stays put; the right foot steps out and round the marker, the hips sink, and the body goes with it */
       p.keen = ease(p.keen ?? 0, look && !p.holding && !type && !p.stoop && !p.calling ? .72 + .28 * ((no * 7) % 5) / 4 : 0, 5); const keen = p.keen * idle * (1 - g) * (1 - lg), hop = keen * Math.sin(t * 6.2 + x * 3);      // on their toes: knees bent, hands ready, a little bounce while the game is on
@@ -4785,15 +4786,15 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
       const STEP = mix9(T => (T === 'B' ? { fx: -.33 - .4 * far, fz: .2 + .05 * far, hx: -.13 - .15 * far, hz: .06, H: .8 - .14 * far, yaw: -.42, lx: .22, lz: .16 + .24 * far } : T === 'Y' ? { fx: -.17, fz: .46, hx: -.02, hz: .12, H: .79, yaw: -.3, lx: -.1, lz: .1 } : { fx: .24 + .3 * far, fz: .36 + .16 * far, hx: .1 + .1 * far, hz: .12 + .06 * far, H: .8 - .14 * far, yaw: .62 + .2 * far, lx: .22 + .14 * far, lz: -.05 - .1 * far }));
       if (p.rise) STEP.H += p.rise > 0 ? .06 : -.07;
       /* Winding up: the longer you hold, the further you coil and the lower you sit. Letting go: the hips ride out over the front foot, the back foot comes off its heel and follows */
-      STEP.H += -.035 * coil * (1 - whip) + .05 * thru; STEP.hx = L(STEP.hx + .012 * sway4, STEP.fx * .62, thru * .85); STEP.hz = L(STEP.hz - .035 * coil * (1 - whip), STEP.fz * (.8 + .32 * big), thru * .95); STEP.lx += .16 * thru * big; STEP.yaw += mix9(T => T === 'X' ? .1 : -.1) * coil * (1 - whip) + (T === 'X' ? -.22 : .2) * thru;
+      STEP.H += (-.062 * coil - .012 * pump4) * (1 - whip) + .05 * thru; STEP.hx = L(STEP.hx + .024 * sway4, STEP.fx * .62, thru * .85); STEP.hz = L(STEP.hz - (.065 * coil + .014 * pump4) * (1 - whip), STEP.fz * (.8 + .32 * big), thru * .95); STEP.lx += .16 * thru * big; STEP.yaw += mix9(T => T === 'X' ? .1 : -.1) * coil * (1 - whip) + (T === 'X' ? -.22 : .2) * thru;
       const back2 = T === 'B' ? [-.2, .5 + .06 * far] : T === 'Y' ? [-.03, .74] : [.1, .62 + .1 * far], stepped = p.follow > 0 && !p.fancy ? clamp((sec - .1) / .25, 0, 1) : 0, reach4 = S01((big - .12) / .4), drag = S01(stepped) * reach4;
 
       /* 3. Hips first: they turn with the leading leg and dip on the free side, and the chest turns against them */
       const hipTurn = swing * (.1 + .1 * run) * move * p.fw * (1 - lg), mid = u0 - .15;
       const lazy = idle * (1 - lg) * (1 - g) * (1 - .7 * p.hold) * (1 - .9 * p.keen), easy = lazy * (no % 2 ? 1 : -1);      // standing about: weight on one leg, that hip up, shoulders the other way
       hips.rotation.set(0, L(hipTurn, L(STEP.yaw, STEP.yaw + mix9(T => T === 'X' ? -.45 : .5), whip), lg) + .1 * easy, -.05 * Math.cos(mid * TAU) * move * (1 - lg) + .055 * easy); const hy = hips.rotation.y, hz = hips.rotation.z;
-      const hox = L(-.018 * Math.cos(mid * TAU) * move + (.018 * sway + .02 * keen * Math.sin(t * 3.1 + x * 3)) * idle + .042 * easy, STEP.hx, lg), hoz = L(.0, STEP.hz, lg); hips.position.x = hox; hips.position.z = hoz;
-      let tilt = (leans * .5 + .045 * run * ahead) * (1 - lg), bank = banks;            // the whole body leans from the feet
+      const hox = L(-.018 * Math.cos(mid * TAU) * move + (.018 * sway + .02 * keen * Math.sin(t * 3.1 + x * 3)) * idle + .042 * easy + .055 * g * idle * Math.sin(t * 2.6 + no), STEP.hx, lg), hoz = L(.0, STEP.hz, lg); hips.position.x = hox; hips.position.z = hoz;
+      let tilt = (leans * (leans < 0 ? .5 - .22 * p.dig.w : .5) + .07 * run * ahead) * (1 - lg), bank = banks * .9 * (1 - .55 * g);            // the whole body leans from the feet
       const footTo = (l, w, bx, up0, bz, pitch, H) => {                                      // two-bone reach: put an ankle at a spot on the ground
         if (w <= 0) return; const cz = Math.cos(hz), sz = Math.sin(hz), jr = l.side * .092 * cz + .04 * sz, dx = bx - hox - jr * Math.cos(hy), dz = bz - hoz + jr * Math.sin(hy), f0 = dx * Math.cos(hy) - dz * Math.sin(hy), fz = dx * Math.sin(hy) + dz * Math.cos(hy), y0 = -H + up0 + bz * Math.tan(tilt) - bx * Math.tan(bank) - l.side * .092 * sz - .04 * (1 - cz), fx = f0 * cz + y0 * sz, fy = y0 * cz - f0 * sz;
         let d = Math.hypot(fx, fy, fz); const m = softly(d, LEG - .002) / d, X = fx * m, Y = Math.min(-.12, fy * m), Z = fz * m; d = clamp(Math.hypot(X, Y, Z), .16, LEG - .004);
@@ -4802,8 +4803,8 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
       };
 
       /* 4. Legs. Standing: feet apart, knees soft, weight shifting. Moving: each foot lands, stays still on the grass while the body passes over it, pushes off the toes, folds up and swings through */
-      const Hs = LEG - .045 - .06 * ready - .045 * keen + .011 * hop - .012 * breath * pant * .4, beta = L(.6, .315 - .095 * run, gait), len = beta * stride, lead = L(.5, .43, gait);
-      const Hm = LEG - L(.03, .06 + .025 * run, gait) - .085 * work - .17 * g, bob = -Math.cos((u0 - (p.beta = ease(p.beta ?? beta, beta, 7)) / 2) * TAU * 2) * L(-.012, .027 + .01 * run, gait) * (1 - .6 * g), Hw = L(Hs - .16 * g, Hm + bob, move) - .2 * p.stoop;
+      const Hs = LEG - .045 - .06 * ready - .045 * keen + .011 * hop - .012 * breath * pant * .4, beta = L(.62, .4 - .18 * run, gait), len = beta * stride, lead = L(.5, .43 - .05 * run, gait);
+      const Hm = LEG - L(.03, .05 + .012 * run, gait) - .085 * work - .15 * g - .05 * Math.max(0, -p.fw) - .03 * Math.abs(p.sd), bob = -Math.cos((u0 - (p.beta = ease(p.beta ?? beta, beta, 7)) / 2) * TAU * 2) * L(-.013, .034 - .006 * run, gait) * (1 - .6 * g), Hw = L(Hs - .19 * g - .026 * g * Math.sin(t * 5.2 + no * 2) ** 2, Hm + bob, move) - .2 * p.stoop;
       // Digging in: on a hard stop, cut or turn the outside foot reaches out against the run, stays on that spot while the hips drop, and pushes off again
       const D = p.dig; if (dt) { const ax = (p.vel.x - D.vx) / dt, az = (p.vel.z - D.vz) / dt, am = Math.hypot(ax, az), s = am > 1 ? -(p.vel.x * ax + p.vel.z * az) / am : 0, far = .6 * size; D.vx = p.vel.x; D.vz = p.vel.z;
         if (!D.l && !act && lg < .05 && g < .5 && !p.stoop && am > 15 && am < 160 && s > 4.2) { const rest = s * s / 2 / am, ox = -ax / am, oz = -az / am, bx = ox * faceZ - oz * faceX;
@@ -4814,17 +4815,22 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
           else if (!D.off) { const u = (u0 + (D.l.side > 0 ? .5 : 0)) % 1, need = (1.3 - u) % 1; if (need < .8) p.phase += Math.min(need, dt * 1.6 * D.w * D.hard) * TAU; } }
       }
       const dug = D.w;
-      let sink = 0; for (const l of legs) { const s = l.side, G = l.step; l.swings = false; if (move > .001 || dug > 0) { const u = (u0 + (s > 0 ? .5 : 0)) % 1, off = L(.5, .95 + .15 * run, gait) * (.35 + .65 * ahead), roll2 = th => [.115 * (1 - Math.cos(th)) + .08 * Math.sin(th), .08 * Math.cos(th) + .115 * Math.sin(th) - .08]; let X, Y, pitch;
+      { const I = p.heavy; if (dt) { const h = Math.min(dt, .033), ax = (p.vel.x - I.vx) / dt, az = (p.vel.z - I.vz) / dt, calm = act || Math.hypot(ax, az) > 90 ? 0 : 1, f = (ax * faceX + az * faceZ) * calm, r = (ax * faceZ - az * faceX) * calm, toF = clamp(-f * (f < 0 ? .0125 : .003), -.08, .34), toR = clamp(r * .006, -.2, .2), W2 = 150, C2 = 12; I.f0 += (toF - I.f0) * (1 - Math.exp(-22 * h)); I.r0 += (toR - I.r0) * (1 - Math.exp(-22 * h)); I.vx = p.vel.x; I.vz = p.vel.z;
+          for (let k = 0; k < 2; k++) { I.fv += ((I.f0 - I.f) * W2 - I.fv * C2) * h / 2; I.f += I.fv * h / 2; I.rv += ((I.r0 - I.r) * W2 - I.rv * C2) * h / 2; I.r += I.rv * h / 2; I.av += ((I.f - I.a) * 95 - I.av * 8) * h / 2; I.a += I.av * h / 2; } } }      // a: the arms hang on behind the chest
+      const heavyF = p.heavy.f * (1 - lg) * (1 - .5 * g), heavyR = p.heavy.r * (1 - lg), heavyA = p.heavy.a * (1 - lg) * (1 - g);
+      const apart = .5 - .22 * p.sd * Math.abs(p.sd), other5 = D.l ? legs[D.l === legs[0] ? 1 : 0] : null;      // sideways the feet go lead, trail, lead, trail and never meet
+      let sink = 0; for (const l of legs) { const s = l.side, G = l.step; l.swings = false; if (move > .001 || dug > 0) { const u = (u0 + (s > 0 ? apart : 0)) % 1, off = L(.5, .84 + .1 * run, gait) * (.35 + .65 * ahead), roll2 = th => [.115 * (1 - Math.cos(th)) + .08 * Math.sin(th), .08 * Math.cos(th) + .115 * Math.sin(th) - .08]; let X, Y, pitch;
           // On the ground the foot stays put, so it slips back under the body exactly as fast as the body moves. It lifts when the leg has reached far enough behind, and is down again half a stride after the other one
-          if (!G.up) G.X -= v * dt / size; else if (u < G.u) { G.up = false; G.hit = v > .8; G.X = len * lead - u * stride; }
-          if (!G.up) { const past = Math.max(0, len * (lead - 1) - G.X), q = clamp(lead - G.X / len, 0, 1); G.X += past; pitch = off * S01((q - .5) / .5) - .22 * (1 - gait) * (1 - S01(q / .18)) * ahead; const r = pitch > 0 ? roll2(pitch) : [0, .05 * Math.sin(-pitch)]; X = G.X + r[0] * ahead; Y = r[1]; if (q >= 1 || (u > .66 && u < .96)) { G.up = true; G.us = Math.max(.02, u - Math.min(past / stride, .06)); G.x = X; G.y = Y; G.p = pitch; } }
-          if (G.up) { const w = clamp((u - G.us) / (1 - G.us), 0, 1), b = len * lead, m0 = -stride * (1 - G.us) * L(.4, .6, gait), m1 = -stride * (1 - G.us) * L(.35, .56, gait), w2 = w * w, w3 = w2 * w;      // leaves and lands already moving at about the speed of the ground
+          if (!G.up) G.X -= v * dt / size; else if (u < G.u - .5) { G.up = false; G.hit = v > .8; G.X = len * lead - u * stride; }
+          if (!G.up) { const past = Math.max(0, len * (lead - 1) - G.X), q = clamp(lead - G.X / len, 0, 1); G.X += past; pitch = off * (gait > .999 ? 0 : S01((q - .5) / .5) * (1 - gait)) + off * gait * clamp((q - .12) / .88, 0, 1) ** 1.9 - .22 * (1 - gait) * (1 - S01(q / .18)) * ahead; const r = pitch > 0 ? roll2(pitch) : [0, .05 * Math.sin(-pitch)]; X = G.X + r[0] * ahead; Y = r[1]; if (q >= 1 || (u > .66 && u < .96)) { G.up = true; G.us = Math.max(.02, u - Math.min(past / stride, .06)); G.x = X; G.y = Y; G.p = pitch; } }
+          if (G.up) { const w = clamp((u - G.us) / (1 - G.us), 0, 1), b = len * lead, m0 = -stride * (1 - G.us) * L(.4, .63, gait), m1 = -stride * (1 - G.us) * L(.35, .66, gait), w2 = w * w, w3 = w2 * w;      // leaves and lands already moving at about the speed of the ground
             X = (2 * w3 - 3 * w2 + 1) * G.x + (w3 - 2 * w2 + w) * m0 + (3 * w2 - 2 * w3) * b + (w3 - w2) * m1;
-            const kick = L(.06, .15 + .25 * run, gait) * (.38 + .62 * ahead * ahead); Y = G.y * (1 - S01(w * 2.6)) + kick * Math.sin(Math.PI * Math.min(1, w ** .82)) ** 1.35 + .05 * gait * Math.sin(Math.PI * w);
-            pitch = L(G.p + .75 * gait * ahead * Math.sin(Math.PI * Math.min(1, w * 1.5)), L(-.2, -.06, gait), S01(w * 1.12)); }
+            const kick = L(.06, .15 + .25 * run, gait) * (.38 + .62 * ahead * ahead) * (1 - .5 * Math.abs(p.sd)); Y = G.y * (1 - S01(w * 2.6)) + kick * Math.sin(Math.PI * Math.min(1, w ** .82)) ** 1.35 + .05 * gait * Math.sin(Math.PI * w);
+            pitch = L(G.p + .75 * gait * ahead * Math.sin(Math.PI * Math.min(1, w * 1.5)), L(-.2, -.06, gait) * (1 - Math.abs(p.sd)), S01(w * 1.12)); }
           G.u = u; l.swings = move > .4 && G.up;
-          G.bx = s * L(.085, .045, gait * ahead) + s * (.1 * g + .05 * Math.abs(p.sd) + .06 * work) + X * p.sd * .97; G.bz = X * p.fw - .02 * gait; G.by = Y; G.pitch = pitch; if (G.hit) { G.hit = false; if (dt) tread(root.position.x + (G.bx * faceZ + G.bz * faceX) * size, root.position.z + (G.bz * faceZ - G.bx * faceX) * size, root.rotation.y, v); }
+          G.bx = s * L(.085, .045, gait * ahead) + s * (.14 * g + .1 * Math.abs(p.sd) * (1 - .5 * g) + .06 * work) + X * p.sd * .97; G.bz = X * p.fw - .02 * gait; G.by = Y; G.pitch = pitch; if (G.hit) { G.hit = false; if (dt) tread(root.position.x + (G.bx * faceZ + G.bz * faceX) * size, root.position.z + (G.bz * faceZ - G.bx * faceX) * size, root.rotation.y, v); }
           if (l === D.l) { let dx = (D.x - root.position.x) / size, dz = (D.z - root.position.z) / size; const k = dug, d = Math.hypot(dx, dz) || 1, near2 = softly(d, .74, .76) / d; dx *= near2; dz *= near2; G.bx = L(G.bx, dx * faceZ - dz * faceX, k); G.bz = L(G.bz, dx * faceX + dz * faceZ, k); G.by = L(G.by, 0, k) + (D.off ? 0 : .05 * Math.sin(Math.PI * D.w)); G.pitch = L(G.pitch, -.12 * (1 - S01((D.t - .08) / .14)), k); l.swings = D.w < .98; }
+          else if (l === other5 && lg < .05) { const dx = (D.x - root.position.x) / size, dz = (D.z - root.position.z) / size, d = Math.hypot(dx, dz) || 1, k = dug * (1 - .75 * S01((v - 3) / 3.5)), r = .3; G.bx = L(G.bx, -(dx * faceZ - dz * faceX) / d * r + s * .1, k); G.bz = L(G.bz, -(dx * faceX + dz * faceZ) / d * r, k); G.pitch = L(G.pitch, .42, k); G.by = Math.max(G.by * (1 - k), k * .05 * Math.sin(Math.PI * D.w)); if (k > .02 && D.w < .9) l.swings = true; }
           const near = l === D.l ? dug : G.up ? S01((u - .72) / .22) : 1, dx = G.bx - hox - s * .092, dz = G.bz - hoz; if (near > 0) sink = Math.max(sink, near * (Hw - (Math.sqrt(Math.max(.2, (LEG * .965) ** 2 - dx * dx - dz * dz)) + Y + G.bz * Math.tan(tilt) - G.bx * Math.tan(bank)))); }      // reaching far for the ground, as when you brake, takes the hips down with it
       }
       p.sunk = ease(p.sunk, clamp(sink, 0, .24 + .05 * dug) * Math.max(move, dug), 16 + 10 * dug); const H = Hw - p.sunk - .045 * dug;
@@ -4832,24 +4838,25 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
         const heel = keen * (.13 + .15 * Math.max(0, Math.sin(t * 3.1 + x * 3) * s)); footTo(l, 1, s * (px + .13 * g + .035 * keen), .08 * Math.cos(heel) + .115 * Math.sin(heel) - .08, s * pz * (1 - g) + .03 * g + (s * easy < 0 ? .06 * lazy : 0), heel, H); const m9 = l === D.l ? Math.max(move, dug) : move; if (m9 > .001) footTo(l, m9, G.bx, G.by, G.bz, G.pitch, H);
         if (lg > .001) { if (s < 0) footTo(l, lg, STEP.fx, Math.sin(Math.PI * clamp(p.lunge, 0, 1)) * .13 + .13 * over9, STEP.fz, .1 * (1 - lg), STEP.H); else { if (stepped > .04 && stepped < .97 && reach4 > .15) l.swings = true; footTo(l, lg, px + back2[0] * drag, .13 * Math.sin(Math.PI * stepped) * reach4, pz + back2[1] * drag, L((.3 + .25 * far) * (T === 'B' ? .6 : 1) + .4 * Math.sin(Math.PI * Math.min(1, stepped * 1.5)) * reach4, .02, S01(stepped) * reach4), STEP.H); } }
       }
-      const wantH = L(H, STEP.H, lg);
+      const wantH = L(H, STEP.H, lg); for (const l of legs) l.foot.rotation.y = l.side * (.17 * idle * (1 - lg) + .12 * g);
 
       /* 5. Arms and back. Elbows stay bent at a right angle and drive from the shoulder; hands cross toward the middle in front. The chest leads into a turn */
-      for (const a of arms) { const f = a.side * swing * p.fw, reach2 = L(.38, .64 + .42 * run, gait), front = Math.max(0, f), behind = Math.max(0, -f);
-        a.top.rotation.x = L(-.12 - .2 * ready - .06 * keen + .02 * hop * a.side + .02 * breath, -(.9 + .25 * f * gait) * f * reach2 + .04 * gait, move); a.top.rotation.y = -a.side * (.1 * idle + .42 * front * gait) * 1;
-        a.top.rotation.z = a.side * L(.13 + .06 * ready, .15 + .06 * behind - .1 * front + .12 * work, move);
-        a.low.rotation.x = -L(.3 + .42 * ready + .5 * keen + .03 * breath, L(.35 + .25 * front, 1.42 + .42 * front - .34 * behind, gait), move); a.hand.rotation.set(.12 * idle, 0, 0); if (dug > 0) { a.top.rotation.z += a.side * .55 * dug; a.top.rotation.x = L(a.top.rotation.x, .1, .5 * dug); a.low.rotation.x = L(a.low.rotation.x, -.85, .6 * dug); } }
-      chest.rotation.set(L(.05 + .13 * ready + .1 * keen + .014 * breath * pant, .07 + (.12 + .16 * run) * ahead * gait - .06 * Math.max(0, -p.fw), move) + leans * .55 + .2 * dug, -swing * (.2 + .2 * run) * move * p.fw + lag * .42, .05 * Math.cos(mid * TAU) * move - .03 * sway * idle - .085 * easy - bank * .3);
+      const mA = clamp(swing2(p.mA, move, 15, dt), 0, 1), gA = clamp(swing2(p.gA, S01((speed - .9) / 1.8), 12, dt), 0, 1);
+      for (const a of arms) { const f = a.side * swing * p.fw, reach2 = L(.38, .64 + .42 * run, gA), front = Math.max(0, f), behind = Math.max(0, -f);
+        a.top.rotation.x = L(-.12 - .2 * ready - .06 * keen + .02 * hop * a.side + .02 * breath, -(.9 + .25 * f * gA) * f * reach2 + .04 * gA, mA); a.top.rotation.y = -a.side * (.1 * (1 - mA) + .42 * front * gA) * 1;
+        a.top.rotation.x -= heavyA * 1.5; a.top.rotation.z = a.side * L(.17 + .06 * ready, .15 + .3 * Math.abs(p.sd) + .12 * Math.max(0, -p.fw) + .06 * behind - .1 * front + .12 * work, mA);
+        a.low.rotation.x = -L(.42 + .4 * ready + .45 * keen + .03 * breath, L(.35 + .25 * front, 1.42 + .42 * front - .34 * behind, gA), mA); a.hand.rotation.set(.12 * (1 - mA), 0, 0); if (dug > 0) { a.top.rotation.z += a.side * .42 * dug; a.top.rotation.x = L(a.top.rotation.x, -.1 - .3 * a.side * (D.l ? D.l.side : 0), .5 * dug); a.low.rotation.x = L(a.low.rotation.x, -1.05, .6 * dug); } }
+      chest.rotation.set(L(.075 + .13 * ready + .12 * keen + .014 * breath * pant, .07 + (.12 + .16 * run) * ahead * gA + .2 * Math.max(0, -p.fw) + .1 * Math.abs(p.sd), mA) + Math.max(-.02, leans * .55) + .1 * dug + heavyF, -swing * (.2 + .2 * run) * mA * p.fw + lag * .42, .05 * Math.cos(mid * TAU) * mA - .03 * sway * idle - .085 * easy - bank * .3 + heavyR);
       let up = 0, forward = 0, pitch = 0, ground = 1, roll = 0, headDown = 0, spin = 0, leanX = 0, leanZ = 0;   // up: height off the ground
 
       p.hail = swing2(p.hailS, p.calling ? 1 : 0, 13, dt); if (p.hail > .01) { const wave = arms[p.hailArm]; arm(wave, p.hail, -.15, -2.6 + .26 * Math.sin(t * 9), -.12); }      // open: hand up, calling for it
 
       /* 6. Holding, winding up and throwing. The arm goes all the way out to the side, away from the marker, then the hips lead, the arm whips and the wrist snaps last */
-      arm(right, p.hold, -.62, .2, -1.32); arm(left, p.hold * .85, -.62, .4, -1.3); let wrist = 0;
+      const strideW = S01((v - 1.2) / 2.6); arm(right, p.hold * (1 - .55 * strideW), -.5 + .03 * sway, .1, -1.22 - .1 * strideW); arm(left, p.hold * .85 * (1 - .85 * strideW), -.52 + .03 * sway, .3, -1.26); let wrist = 0;
       const W = mix9(T => (T === 'B' ? [-.22 + .2 * coil, -1.18, -.36 - .3 * coil, -.36 - .22 * coil, .2] : T === 'Y' ? [-2.44 - .22 * coil, -.42, -1.45 - .42 * coil, -.4 - .12 * coil, -.12 - .14 * coil] : [-1.32, .26 + .24 * coil, -.18 - .16 * coil, .54 + .24 * coil, .26]));      // right arm forward, across and elbow; chest turn and lean
       const F = T === 'B' ? [-1.62, -.5, -.06, .4, .24] : T === 'Y' ? [-1.0, .16, -.1, .35, .5] : [-1.36, -.76, -.04, -.5, .28], F2 = T === 'B' ? [-1.2, .02, -.62, .62, .2] : T === 'Y' ? [-.42, .5, -.3, .55, .42] : [-.98, -1.12, -.5, -.72, .18];      // where it finishes
-      if (load > .001) { arm(right, load, W[0], W[1], W[2]); arm(left, load, ...mix9(T => T === 'Y' ? [-1.35, -.25, -.4] : T === 'B' ? [-.35, -.55, -.95] : [.55, -.42, -.75]));
-        chest.rotation.y = L(chest.rotation.y, W[3], load); chest.rotation.x = L(chest.rotation.x, W[4] + STEP.lx * lg * .6, load); chest.rotation.z = L(chest.rotation.z, STEP.lz * lg, load); wrist = L(0, mix9(T => T === 'B' ? -.6 - .4 * coil : T === 'Y' ? 0 : .4 + .35 * coil), load); }
+      if (load > .001) { arm(right, load, W[0] + .06 * pump4, W[1] + .07 * sway4, W[2] - .11 * pump4); arm(left, load, ...mix9(T => T === 'Y' ? [-1.35, -.25, -.4] : T === 'B' ? [-.35, -.55, -.95] : [.55, -.42, -.75]));
+        chest.rotation.y = L(chest.rotation.y, W[3] + (T === 'X' ? .07 : -.07) * pump4, load); chest.rotation.x = L(chest.rotation.x, W[4] + STEP.lx * lg * .6, load); chest.rotation.z = L(chest.rotation.z, STEP.lz * lg, load); wrist = L(0, mix9(T => T === 'B' ? -.6 - .4 * coil : T === 'Y' ? 0 : .4 + .35 * coil), load); }
       if (p.wind > .01 && p.rise) { const w = p.wind; right.top.rotation.x += w * (p.rise > 0 ? -.85 : .28); chest.rotation.x += w * (p.rise > 0 ? -.14 : .2); }
       if (p.follow > 0 && p.fancy) {                        // round behind the hips, and a look the other way
         const w = S01(p.follow / .4), g4 = S01(sec / .17); arm(right, w, L(.2, .95, g4), L(-.6, .75, g4), L(-.4, -1, g4)); arm(left, w, -.5, -.7, -.6); chest.rotation.y = L(chest.rotation.y, L(-.5, .55, g4), w); chest.rotation.x += .16 * w;
@@ -4862,8 +4869,8 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
       p.tw = swing2(p.twS, p.twist, 19, dt); chest.rotation.y += p.tw * .8;
 
       /* Defensive stance: low and wide, arms out, shuffling sideways. p.arms raises (1) or lowers (-1) them */
-      if (g > .01) { for (const a of arms) { a.top.rotation.x = L(a.top.rotation.x, -.3, g); a.top.rotation.y = L(a.top.rotation.y, 0, g); a.top.rotation.z = L(a.top.rotation.z, a.side * (1.3 + p.arms * .85 + .05 * Math.sin(t * 7 + a.side)), g); a.low.rotation.x = L(a.low.rotation.x, -.3, g); }
-        chest.rotation.x = L(chest.rotation.x, .32, g); chest.rotation.y = L(chest.rotation.y, 0, g); }
+      if (g > .01) { for (const a of arms) { const w4 = Math.sin(t * 2.3 + x + (a.side > 0 ? 2.2 : 0)), hi = a.side * (p.sd * move * .3 + .1 * Math.sin(t * .9 + no)); a.top.rotation.x = L(a.top.rotation.x, -.42 - .2 * w4 - .25 * Math.max(0, p.arms), g); a.top.rotation.y = L(a.top.rotation.y, 0, g); a.top.rotation.z = L(a.top.rotation.z, a.side * (.98 + p.arms * .95 + hi + .17 * w4), g); a.low.rotation.x = L(a.low.rotation.x, -.62 + .3 * Math.abs(p.arms) - .26 * w4, g); a.hand.rotation.x = L(a.hand.rotation.x, -.3, g); }
+        chest.rotation.x = L(chest.rotation.x, .4, g); chest.rotation.y = L(chest.rotation.y, .1 * Math.sin(t * 1.7 + no), g); chest.rotation.z = L(chest.rotation.z, -.1 * p.sd * move, g); }
 
       /* Bending down for a disc on the grass, still running if need be */
       if (p.stoop > .01) { const w = S01(p.stoop); chest.rotation.x = L(chest.rotation.x, 1.02, w); arm(right, w, -1.25, -.05, -.12); arm(left, w * .8, .35, -.3, -.6); headDown = -.35 * w; }
@@ -4872,7 +4879,7 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
       if (act) {
         const quick = /^(catch|snag|swat|jump|dive|lunge|fake|pump|juke|pickup|flip)$/.test(type), w = S01(at / (quick ? .1 : .22)) * S01((dur - at) / .22), curve = (...K) => track(K, at);
         if (type === 'catch') {                             // clap it between two hands, then pull it in
-          const pull = S01((at - .15) / .26), reach3 = w * (1 - pull); for (const a of arms) arm(a, w, L(-1.45, -.75, pull), L(.3, .42, pull), L(-.3, -1.35, pull)); chest.rotation.x += .16 * reach3 - .06 * w * pull; const set2 = reach3 * .7 * (1 - S01((v - 1) / 2.4)); leg(legs[0], set2, -.62, .75); leg(legs[1], set2, .02, .42, .1);
+          const pull = S01((at - .15) / .26), reach3 = w * (1 - pull); for (const a of arms) arm(a, w, L(-1.35, -.3, pull), L(.22, -.12, pull), L(-.3, -1.5, pull)); rests(w * S01((dur - at - .02) / .2), (a, o) => onChest(a.side * L(.05, .035, pull), L(.02, -.06, pull) - .045 * a.side, L(.42, .235, pull), o)); chest.rotation.x += .16 * reach3 + .05 * w * pull; const set2 = reach3 * .7 * (1 - S01((v - 1) / 2.4)); leg(legs[0], set2, -.62, .75); leg(legs[1], set2, .02, .42, .1);
         } else if (type === 'snag') {                       // one hand, with some style, then swing it in
           const { style, side: d } = act, hop = S01(clamp(at / .1, 0, 1)) * Math.sin(clamp(at / .46, 0, 1) * Math.PI), out = w * (1 - S01((at - .36) / .32)); up += (style === 'high' ? .34 : .16) * hop;
           if (style === 'high') { arm(right, out, -3.0, -.12, -.06); arm(left, out, .35, -1.15, -.35); chest.rotation.z = L(chest.rotation.z, .24, out); chest.rotation.x = L(chest.rotation.x, -.2, out); leg(legs[0], out * hop, .45, 1.2, .5); leg(legs[1], out * hop, -.95, 1.35, .4); }
@@ -4883,7 +4890,7 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
           up += (act.high ?? (fun('jumps') ? 1.5 : .55)) * 4 * u * (1 - u); ground = 1 - air; for (const l of legs) leg(l, squat, -.72, 1.32); chest.rotation.x += .2 * squat;
           arm(right, S01((at - .02) / .16) * S01((down + .05 - at) / .22), curve(0, -1.6, .14, -2.75, .3, -3.02, .6, -2.9, .8, -1.6), .06, curve(0, -1, .16, -.3, .3, -.05, .62, -.2, .8, -1)); arm(left, air, curve(.05, -1.5, .22, -1.2, .42, -.55, .7, -.3), -.72, curve(.05, -1, .3, -.55, .7, -.7));
           leg(legs[0], air, curve(.08, .3, .24, .42, .48, .12, .7, -.3), curve(.08, .2, .26, 1.05, .5, .75, .7, .42), curve(.08, .7, .5, .55, .7, -.1)); leg(legs[1], air, curve(.08, -.7, .22, -1.12, .46, -.55, .7, -.34), curve(.08, 1.1, .22, 1.5, .46, .85, .7, .46), curve(.08, .3, .5, .4, .7, -.1));
-          chest.rotation.x = L(chest.rotation.x, -.14, air); chest.rotation.y = L(chest.rotation.y, .28, air); chest.rotation.z = L(chest.rotation.z, .13, air); for (const l of legs) leg(l, land, -.74, 1.3); chest.rotation.x += .16 * land;
+          chest.rotation.x = L(chest.rotation.x, -.14, air); chest.rotation.y = L(chest.rotation.y, .28, air); chest.rotation.z = L(chest.rotation.z, .13, air); leg(legs[0], land, -.9, 1.3); leg(legs[1], land, -.55, 1.24); for (const l of legs) l.top.rotation.z = L(l.top.rotation.z, l.side * .15, land); chest.rotation.x += .24 * land;
         } else if (type === 'dive') {                       // drive off one leg, lay out flat, land on the chest and slide, then hands, a knee, and up
           const own = S01(at / .06) * S01((dur - at) / .2), pow = act.pow || 0, flat = curve(0, 0, .1, .34, .24, 1.0, .38, 1.42, .5, 1.57, .8, 1.54, .97, 1.04, 1.13, .46, 1.3, 0), high = curve(0, .92, .08, .83, .2, .87 + .1 * pow, .33, .68 + .05 * pow, .46, .2, .53, .142, .61, .17, .7, .142, .82, .17, .97, .43, 1.13, .72, 1.3, .92);
           pitch = flat; ground = 1 - own; up = own * (high - .98 * Math.cos(flat)) * size; forward = -own * .98 * Math.sin(flat) * size; const toes = (hip, knee) => L(.65, .35 - flat - hip - knee, S01((at - .84) / .12));
@@ -4899,7 +4906,7 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
           arm(a, j, L(L(-2.5, -.9, hit), L(-2.7, -1.15, hit), Math.max(0, lz)) + (lz < 0 ? 1.3 * -lz : 0), -1.25 * Math.abs(lx) * L(.75, 1, hit), L(-.8, -.05, hit)); arm(b, j, .4, -.8, -.75);
           chest.rotation.x = L(chest.rotation.x, .2 + .16 * Math.abs(lz), j); chest.rotation.y = L(chest.rotation.y, -a.side * L(-.1, .5, hit) * (1 - .5 * Math.abs(lx)), j); chest.rotation.z = L(chest.rotation.z, -.2 * lx, j);
         } else if (type === 'swat') {                       // one big slap down across the body
-          const hit = S01((at - .07) / .17), hop = S01(at / .08) * Math.sin(clamp(at / .44, 0, 1) * Math.PI); up += .2 * hop;
+          const hit = S01((at - .11) / .14), hop = S01(at / .08) * Math.sin(clamp(at / .44, 0, 1) * Math.PI); up += .2 * hop;
           arm(right, w, L(-2.7, -.8, hit), L(-.35, .5, hit), L(-.6, -.1, hit)); arm(left, w, .2, -.6, -.7); chest.rotation.y = L(chest.rotation.y, L(-.4, .45, hit), w); chest.rotation.x = L(chest.rotation.x, L(-.08, .36, hit), w);
         } else if (type === 'juke') {                       // drop the hips and throw the shoulders the way you are going
           const j = S01(Math.sin(clamp(at / dur, 0, 1) * Math.PI) * 1.15), k = act.kind;
@@ -5052,7 +5059,7 @@ function makePlayer({ jersey, trim, sleeve = jersey, number, shorts = '#27336b',
 
       /* 12c. Fingers: loosely closed on the run, open for a catch, round the rim of the disc, a fist when it calls for one */
       for (const a of arms) { const mine = a === right, busy = act && at < (act.dur ?? 9) - .18 ? type === 'cheer' ? (no % 2 ? 'fist' : 'open') : type === 'sprinkler' ? (mine ? 'point' : 'loose') : type === 'tell' ? (mine && Math.floor(at / 1.9) % 3 === 1 ? 'point' : 'easy') : ACTS9[type] : '';
-        const to = GRASP[mine && p.hold > .4 || mine && type === 'show' ? 'grip' : a.rw > .15 || p.hail > .3 && a === arms[p.hailArm] ? 'open' : busy || (move > .35 ? 'loose' : 'easy')], k = dt ? 1 - Math.exp(-(mine && p.hold > .4 ? 24 : 13) * dt) : 1; for (let i = 0; i < 6; i++) a.f[i] += (to[i] - a.f[i]) * k;
+        const to = GRASP[mine && p.hold > .4 || mine && type === 'show' ? 'grip' : a.rw > .15 || p.hail > .3 && a === arms[p.hailArm] ? 'open' : busy || (g > .5 ? 'open' : move > .35 ? 'loose' : 'easy')], k = dt ? 1 - Math.exp(-(mine && p.hold > .4 ? 24 : 13) * dt) : 1; for (let i = 0; i < 6; i++) a.f[i] += (to[i] - a.f[i]) * k;
         const [k1, k2, i1, i2, th, under] = a.f, s = -a.side; a.knuck.rotation.set(under, 0, s * k1); a.tips.rotation.z = s * k2; a.point.rotation.set(under * .4, 0, s * i1); a.tip.rotation.z = s * i2; a.thumb.rotation.set(.62 * th, 0, s * .95 * th); }
 
       /* 13. The wrist rolls to keep the disc level, whatever the arm is doing. For a two-handed catch the palms turn to face each other */
@@ -7781,10 +7788,15 @@ hints9 = () => {
 function tellBoth9(dt) {                                     // they come back when your job changes, and step aside once you have seen them for a while
   if (!duo.vs || screen.open || play.replay) return; const now = `${job9('home')} ${job9('away')} ${duo.seats.map(S => S.here + S.dev)}`; if (now !== told8) { told8 = now; showHints(); } const K = prefs.knows ||= {}; K.vs = (K.vs || 0) + dt; hintAge += dt; const gone = K.vs > 90 && hintAge > 5; for (const el of HINT9) el.classList.toggle('gone', gone);
 }
+/* Two players run into each other: the shoulders take it, each chest is knocked the way it was pushed and swings back. Only for the eye, nobody runs differently for it */
+let bumps9 = 0; function bump9(p, nx, nz, hit) {
+  if (bumps9 - (p.bumped ?? -99) < 40) return; p.bumped = bumps9; const s = Math.sin(p.face), c = Math.cos(p.face), k = Math.min(4.2, .5 + hit * .75), H = p.heavy; H.fv += (nx * s + nz * c) * k; H.rv -= (nx * c - nz * s) * k * 1.15; H.av += (nx * s + nz * c) * k * .8; p.twS.v += (nx * c - nz * s) * k * 1.4;
+}
 function keepApart() {                                      // bodies do not overlap
+  bumps9++;
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || .01;
-    if (d < .62 && (play.mode === 'scored' || !committed(a) && !committed(b))) { const k = (.62 - d) / d * .25; a.pos.x -= dx * k; a.pos.z -= dz * k; b.pos.x += dx * k; b.pos.z += dz * k; }
+    if (d < .62 && (play.mode === 'scored' || !committed(a) && !committed(b))) { const hit = ((a.vel.x - b.vel.x) * dx + (a.vel.z - b.vel.z) * dz) / d; if (hit > 1.3) { bump9(a, -dx / d, -dz / d, hit); bump9(b, dx / d, dz / d, hit); } const k = (.62 - d) / d * .25; a.pos.x -= dx * k; a.pos.z -= dz * k; b.pos.x += dx * k; b.pos.z += dz * k; }
   }
   for (const p of all) {                                    // someone laid out or lunging slides past the others, not through them. Not while their hands are on the way to the disc
     const a = p.act; if (!a || !a.dir || (a.type !== 'dive' && a.type !== 'lunge') || a.t < .05 || (p.meets && play.flight === p.meets.f && play.mode === 'flight' && play.flight.t < p.meets.at)) continue;
@@ -7927,14 +7939,27 @@ function drawPower9(dt) {
     if (play.target && play.charging) { const lo = distToPower(play.leadDist - greenZone()), hi = distToPower(play.leadDist + greenZone()); $('green').style.left = lo * 100 + '%'; $('green').style.width = (hi - lo) * 100 + '%'; const hit = play.power >= lo && play.power <= hi; if ($('meter').hit !== hit) { $('meter').hit = hit; $('meter').classList.toggle('in', hit); } }
   }
 }
+/* A disc coming down. It tumbles while it falls, lands on its edge, hops, and then rolls round on its rim: the flatter it lies, the faster it rattles, until it is still */
+const drop9 = { on: false, y: 0, vy: 0, th: 0, ph: 0, hop: 0, spin: 0 }, dropX = new THREE.Vector3();
+function dropDisc(dt) {
+  const D = drop9, R = .16; if (!D.on) { const f = play.flight, tip = f && play.mode === 'ground' ? Math.abs(f.curve || 0) * 4 : .2; Object.assign(D, { on: true, y: 0, vy: 0, air: play.pos.y > .06, th: Math.min(.8, .16 + tip + (play.pos.y > .3 ? .15 : 0)), ph: Math.atan2(play.vel.x, play.vel.z) + 1.2, hop: 0, spin: 26, fall: 0 }); }
+  if (play.pos.y > .06) { D.fall += 9.8 * dt; D.th = Math.min(1.05, D.th + 1.5 * dt); D.ph += 3 * dt; D.air = true; }
+  else {
+    if (D.air || !D.hop) { const v = Math.max(D.fall, 1.6 + .16 * Math.min(12, play.vel.length())); D.vy = Math.min(1.55, v * .4); D.y = .001; D.hop = 1; D.air = false; D.th = Math.max(D.th, .3); }
+    if (D.y > 0) { D.vy -= 9.8 * dt; D.y += D.vy * dt; D.ph += 5 * dt; if (D.y <= 0) { D.y = 0; if (D.hop < 3 && D.vy < -.9) { D.vy *= -.4; D.y = .001; D.hop++; D.th *= .82; } else D.vy = 0; } }
+    else if (D.th > 0) { D.ph += Math.min(44, 8.5 / Math.sqrt(Math.max(.02, D.th))) * dt; D.th = Math.max(0, D.th - (.45 + 1.0 * D.th) * dt * 1.4); }
+  }
+  D.spin *= Math.exp(-(D.y > 0 || D.air ? .4 : 3.2) * dt); spinner.rotation.y -= D.spin * dt;
+  disc.position.y += D.y + R * Math.sin(D.th) - .005; disc.quaternion.setFromAxisAngle(dropX.set(Math.cos(D.ph), 0, -Math.sin(D.ph)), D.th);
+}
 function drawPlay(a, dt, now) {
   const loose = ['flight', 'ground', 'loose'].includes(play.mode) || (play.mode === 'scored' && play.dropped), held = play.mode === 'held' && play.holder === player;
   if (loose) {
     disc.position.lerpVectors(play.prev, play.pos, a);
     if (play.mode !== 'flight') {                           // skip, wobble and settle
-      const t = play.settle, w = Math.exp(-4 * t); disc.position.y = disc.position.y - .005 + (play.pos.y > .06 ? 0 : 1) * .3 * w * Math.abs(Math.sin(t * 9)); disc.rotation.set(.35 * w * Math.sin(t * 17), 0, .3 * w * Math.cos(t * 15)); spinner.rotation.y += 22 * w * dt;
+      dropDisc(frozen() ? 0 : dt * tempo);
     } else {
-      const f = play.flight, u = Math.max(0, f.t / f.time), grip2 = f.t < .12 ? 1 - THREE.MathUtils.smoothstep(f.t, 0, .12) : 0;      // rides the hand until the arm lets go, then eases onto its path
+      drop9.on = false; const f = play.flight, u = Math.max(0, f.t / f.time), grip2 = f.t < .12 ? 1 - THREE.MathUtils.smoothstep(f.t, 0, .12) : 0;      // rides the hand until the arm lets go, then eases onto its path
       if (!f.away) { f.thrower.root.updateWorldMatrix(true, true); f.thrower.hand.localToWorld(atHand.copy(REST)); if (f.t < 0) disc.position.copy(atHand); else f.away = atHand.clone().sub(disc.position); }
       if (f.away && f.t < .34) disc.position.addScaledVector(f.away, 1 - THREE.MathUtils.smoothstep(f.t, 0, .34));
       const wob = .16 * Math.exp(-6 * Math.max(0, f.t)) * Math.sin(Math.max(0, f.t) * 46);                    // flutter off the hand, then clean spin
@@ -7942,7 +7967,7 @@ function drawPlay(a, dt, now) {
       side.set(-f.dir.z, 0, f.dir.x); disc.quaternion.setFromAxisAngle(f.dir, roll + wob).multiply(tiltQ.setFromAxisAngle(side, .06 + .13 * u)); if (grip2) disc.quaternion.slerp(f.thrower.hand.getWorldQuaternion(tiltQ), grip2);
       disc.scale.setScalar(Math.min(1, HELD + Math.max(0, f.t) * 1.2)); if (f.t > 0) spinner.rotation.y -= 34 * dt * (f.type === 'B' ? -1 : 1); if (f.t > 0) trailPts.unshift(disc.position.clone()); }
   }
-  const own = play.mode === 'held' ? play.holder : play.mode === 'scored' && !play.dropped ? play.scorer : null;
+  if (!loose) drop9.on = false; const own = play.mode === 'held' ? play.holder : play.mode === 'scored' && !play.dropped ? play.scorer : null;
   if (own && disc.parent === own.hand) {                    // just caught: it stays between the hands while they fold in, then sits in the throwing hand
     play.snap = Math.max(0, play.snap - dt * tempo / BRING); const k = play.snapHow ? THREE.MathUtils.smoothstep(own.rw, 0, 1) : 0;
     if (k > .001) { own.root.updateWorldMatrix(true, true); if (play.snapHow === 'hand') own.root.localToWorld(tv.copy(play.snapFrom)); else bringIn(own, tv); own.hand.worldToLocal(tv); disc.position.lerpVectors(REST, tv, k); own.hand.getWorldQuaternion(tiltQ).invert().multiply(flatQ.setFromAxisAngle(UP, own.root.rotation.y)); disc.quaternion.identity().slerp(tiltQ, k); }
